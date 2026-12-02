@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Describe a place and generate a miniature world with terrain you can explore and buildings you can enter.">
+  <meta name="theme-color" content="#141815">
+  <title>VibeWorld · Make a miniature world</title>
+  <link rel="icon" href="media/vibeworld-mark.png">
+  <link rel="stylesheet" href="site.css">
+  <script src="translations.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+  <header class="masthead wrap">
+    <a class="brand" href="./"><img src="media/vibeworld-mark.png" width="34" height="34" alt="">VibeWorld</a>
+    <nav aria-label="Site navigation" data-aria="navigation">
+      <a href="#worlds" data-i18n="worldsNav">Worlds</a>
+      <a href="#use" data-i18n="useNav">Use the skill</a>
+      <a href="#contact" data-i18n="contactNav">Contact</a>
+      <div class="language-menu" hidden>
+        <button type="button" id="languageSelect" class="language-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="languageOptions" aria-label="Language · English">
+          <i class="globe" aria-hidden="true"></i><span id="languageCurrent" lang="en">English</span><i class="dropdown" aria-hidden="true"></i>
+        </button>
+        <div id="languageOptions" class="language-options" role="menu" aria-label="Language" data-aria="language" hidden>
+          <button type="button" role="menuitemradio" lang="en" data-locale="en" aria-checked="true" tabindex="-1">English</button>
+          <button type="button" role="menuitemradio" lang="zh-Hans" data-locale="zh-Hans" aria-checked="false" tabindex="-1">简体中文</button>
+          <button type="button" role="menuitemradio" lang="zh-Hant" data-locale="zh-Hant" aria-checked="false" tabindex="-1">繁體中文</button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title"><span data-i18n="heroFirst">Take a real place.</span> <span data-i18n="heroSecond">Make it a miniature world.</span></h1>
+        <p class="intro" data-i18n="intro">Describe a place in a prompt and generate a miniature world with terrain you can explore and buildings you can enter.</p>
+        <div class="prompt">
+          <div class="prompt-head">
+            <p id="prompt-label" data-i18n="promptLabel">Try this prompt</p>
+            <button type="button" id="copy" aria-describedby="prompt-label" data-i18n="copy" hidden>Copy prompt</button>
+          </div>
+          <blockquote id="prompt-text" data-i18n="prompt">Use v1beworld to build a 400 × 400 m offline HTML world centered on Széll Kálmán Square in Budapest. Include the curved tram tracks, interchange platforms, sloped paths and stairs, and cafés and shops I can enter.</blockquote>
+          <p class="copy-status" id="copy-status" role="status"></p>
+        </div>
+        <a class="button primary" href="worlds/v1beworld-budapest-szell-kalman-ter_044.html" data-i18n="open">Open the full world</a>
+      </div>
+
+      <figure class="feature" aria-labelledby="feature-title">
+        <div class="feature-stage">
+          <iframe id="feature-scene" data-src="worlds/v1beworld-budapest-szell-kalman-ter_044.html?embed=1&amp;season=day" title="Interactive preview of Széll Kálmán Square" data-title="frameTitle" allow="fullscreen" hidden></iframe>
+          <div id="scene-poster" class="scene-poster">
+            <img src="media/budapest.webp" width="1280" height="800" alt="" fetchpriority="high">
+            <span id="scene-status" role="status" hidden></span>
+          </div>
+        </div>
+        <figcaption class="feature-bar">
+          <div>
+            <strong id="feature-title" data-i18n="featuredPlace">Széll Kálmán Square</strong>
+            <span class="feature-location" data-i18n="featuredLocation">Budapest, Hungary · 400 × 400 m</span>
+          </div>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="collection wrap" id="worlds" aria-labelledby="worlds-title">
+      <div class="section-head">
+        <div>
+          <h2 id="worlds-title" data-i18n="worlds">More worlds</h2>
+          <p data-i18n="worldsIntro">Explore everything from a village on stilts to the edge of a glacier.</p>
+        </div>
+        <div class="filters" id="filters" role="group" aria-label="Filter worlds by type" data-aria="filter" hidden>
+          <button type="button" data-filter="all" aria-pressed="true" data-i18n="all">All</button>
+          <button type="button" data-filter="street" aria-pressed="false" data-i18n="street">Neighborhoods</button>
+          <button type="button" data-filter="landscape" aria-pressed="false" data-i18n="landscape">Landscapes</button>
+        </div>
+      </div>
+      <div class="world-grid">
+        <article class="world" data-kind="street">
+          <a href="worlds/v1beworld-tai-o-sun-ki-bridge_004.html">
+            <img src="media/tai-o.webp" width="768" height="480" loading="lazy" alt="">
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="taiOMeta">Hong Kong, China · 300 × 300 m</p>
+              <h3 data-i18n="taiO">Tai O</h3>
+              <p data-i18n="taiODescription">Cross Sun Ki Bridge and follow the lanes past stilt houses.</p>
+            </div>
+          </a>
+        </article>
+        <article class="world" data-kind="landscape">
+          <a href="worlds/v1beworld-duoyishu-rice-terraces_008.html">
+            <img src="media/duoyishu.webp" width="768" height="480" loading="lazy" alt="">
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="duoyishuMeta">Yunnan, China · 400 × 400 m</p>
+              <h3 data-i18n="duoyishu">Duoyishu Rice Terraces</h3>
+              <p data-i18n="duoyishuDescription">Follow the flooded rice terraces down the valley slope.</p>
+            </div>
+          </a>
+        </article>
+        <article class="world" data-kind="street">
+          <a href="worlds/v1beworld-market-square-hallstatt_041.html">
+            <img src="media/hallstatt.webp" width="768" height="480" loading="lazy" alt="">
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="hallstattMeta">Austria · 250 × 250 m</p>
+              <h3 data-i18n="hallstatt">Hallstatt</h3>
+              <p data-i18n="hallstattDescription">See how the streets around Market Square meet the lake.</p>
+            </div>
+          </a>
+        </article>
+        <article class="world" data-kind="street">
+          <a href="worlds/v1beworld-bab-el-onsar-chefchaouen_051.html">
+            <img src="media/chefchaouen.webp" width="768" height="480" loading="lazy" alt="">
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="chefchaouenMeta">Morocco · 250 × 250 m</p>
+              <h3 data-i18n="chefchaouen">Chefchaouen</h3>
+              <p data-i18n="chefchaouenDescription">Take the blue lanes and stone stairs to the city gate.</p>
+            </div>
+          </a>
+        </article>
+        <article class="world" data-kind="landscape">
+          <a href="worlds/v1beworld-deadvlei-namib-desert_061.html">
+            <img src="media/deadvlei.webp" width="768" height="480" loading="lazy" alt="">
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="deadvleiMeta">Namibia · 400 × 400 m</p>
+              <h3 data-i18n="deadvlei">Deadvlei</h3>
+              <p data-i18n="deadvleiDescription">Find the dead trees where the pale clay pan meets the red dunes.</p>
+            </div>
+          </a>
+        </article>
+        <article class="world" data-kind="street">
+          <a href="worlds/v1beworld-zinciriye-madrasa_066.html">
+            <img src="media/mardin.webp" width="768" height="480" loading="lazy" alt="">
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="mardinMeta">Türkiye · 300 × 300 m</p>
+              <h3 data-i18n="mardin">Mardin</h3>
+              <p data-i18n="mardinDescription">Climb through stone lanes to the hillside madrasa.</p>
+            </div>
+          </a>
+        </article>
+        <article class="world" data-kind="street">
+          <a href="worlds/v1beworld-san-francisco-lombard-street_080.html">
+            <img src="media/lombard.webp" width="768" height="480" loading="lazy" alt="">
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="lombardMeta">San Francisco, USA · 350 × 350 m</p>
+              <h3 data-i18n="lombard">Lombard Street</h3>
+              <p data-i18n="lombardDescription">Follow the switchbacks and see how the road fits the hill.</p>
+            </div>
+          </a>
+        </article>
+        <article class="world" data-kind="landscape">
+          <a href="worlds/v1beworld-perito-moreno-glacier-ice-front_099.html">
+            <img src="media/perito-moreno.webp" width="768" height="480" loading="lazy" alt="">
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="peritoMeta">Argentina · 400 × 400 m</p>
+              <h3 data-i18n="perito">Perito Moreno Glacier</h3>
+              <p data-i18n="peritoDescription">Look down on the ice wall where it meets the lake.</p>
+            </div>
+          </a>
+        </article>
+        <article class="world" data-kind="landscape">
+          <a href="worlds/v1beworld-waiotapu-champagne-pool_024.html">
+            <img src="media/waiotapu.webp" width="768" height="480" loading="lazy" alt="">
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="waiotapuMeta">New Zealand · 250 × 250 m</p>
+              <h3 data-i18n="waiotapu">Wai-O-Tapu Champagne Pool</h3>
+              <p data-i18n="waiotapuDescription">View the geothermal pool and its bands of mineral deposits.</p>
+            </div>
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <section class="guide wrap" id="use" aria-labelledby="use-title">
+      <div>
+        <h2 id="use-title" data-i18n="use">Make your own world</h2>
+        <p data-i18n="useIntro">Install the VibeWorld skill in Codex or Claude Code and pick a place you want to explore.</p>
+        <a class="button secondary" href="#prompt-label" data-i18n="backToPrompt">Back to the example prompt</a>
+      </div>
+      <ol>
+        <li><strong data-i18n="install">Install the skill</strong><p data-i18n="installDescription">Copy SKILL.md, LICENSE, README.md, scripts/, assets/ and references/ into a folder named v1beworld in your skills directory.</p></li>
+        <li><strong data-i18n="describe">Describe a place</strong><p data-i18n="describeDescription">Include a location, a map size and details to keep, such as a hillside, a bridge or rooms to enter.</p></li>
+        <li><strong data-i18n="openFile">Open the HTML file</strong><p data-i18n="openFileDescription">Open the single offline file in a browser. Neighborhood scenes support realistic and illustrated views, with indoor exploration where rooms are available.</p></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="footer wrap" id="contact">
+    <a class="brand" href="./"><img src="media/vibeworld-mark.png" width="28" height="28" alt="">VibeWorld</a>
+    <div class="footer-group">
+      <p><span data-i18n="email">Email</span> <a href="mailto:huangxb326@gmail.com">huangxb326@gmail.com</a></p>
+      <p><a id="github" data-i18n="github" hidden>GitHub repository</a><span id="github-pending" data-i18n="githubPending">GitHub repository pending publication</span></p>
+    </div>
+    <div class="footer-group">
+      <p><span data-i18n="references">References</span> <a href="https://april-zhu.com/pocketcity">Pocket City</a> · <a href="https://april-zhu.com/pocketnature">Pocket Nature</a> <span class="credit-name">(April Zhu)</span></p>
+      <p><span data-i18n="mapData">Map data</span> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+    </div>
+  </footer>
+</body>
+</html>

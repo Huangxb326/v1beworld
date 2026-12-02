@@ -39,22 +39,26 @@ the adjoining ground and uses the tread elevation for walking. Unresolved flight
 Use a landscape configuration and `--focus landscape` when terrain is the primary subject.
 [The landform guide](references/nature.md) covers high-resolution elevation, shaping and site-specific additions.
 
-## Offline release previews
+## Explore VibeWorld
 
-The [100-place catalog](v1beworld-100-prompts.md) corresponds to the standalone HTML files in `preview/`.
-Open a numbered file directly from disk. To check the full collection against the catalog, or run the
-macOS browser checks on selected pages:
+[Open the interactive VibeWorld gallery](https://huangxb326.github.io/v1beworld/).
+
+The launch collection contains [ten offline worlds](docs/worlds/), including Széll Kálmán Square in Budapest.
+Download a scene's HTML file and open it in a browser to explore it offline.
+
+### Local catalog checks
+
+The full developer catalog uses `v1beworld-100-prompts.md` and the numbered HTML files in `preview/`.
+In a development workspace with both inputs, run the catalog check or the macOS WebKit check:
 
 ```bash
 python -B scripts/check_examples.py
-python -B scripts/check_examples.py --webkit --id 004 --id 008
+python -B scripts/check_examples.py --webkit --id 004 --id 044
 ```
 
-The catalog check verifies the complete numbering, plot sizes, rendering modes, elevations and room viewpoints.
+The catalog check verifies numbering, plot sizes, rendering modes, elevations and room viewpoints.
 WebKit blocks external resource requests and checks the views and available rooms. Without `--id`, it runs
 against all 100 pages. Temporary browser output goes to `temp_result/acceptance/` and is removed after use.
-
-The numbered HTML and catalog can be distributed alongside the skill.
 
 ## Development tests
 
