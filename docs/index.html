@@ -16,20 +16,21 @@
   <header class="masthead wrap">
     <a class="brand" href="./"><img src="media/vibeworld-mark.png" width="34" height="34" alt="">VibeWorld</a>
     <nav aria-label="Site navigation" data-aria="navigation">
-      <a href="#worlds" data-i18n="worldsNav">Worlds</a>
-      <a href="#use" data-i18n="useNav">Use the skill</a>
-      <a href="#contact" data-i18n="contactNav">Contact</a>
-      <div class="language-menu" hidden>
-        <button type="button" id="languageSelect" class="language-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="languageOptions" aria-label="Language · English">
-          <i class="globe" aria-hidden="true"></i><span id="languageCurrent" lang="en">English</span><i class="dropdown" aria-hidden="true"></i>
-        </button>
-        <div id="languageOptions" class="language-options" role="menu" aria-label="Language" data-aria="language" hidden>
-          <button type="button" role="menuitemradio" lang="en" data-locale="en" aria-checked="true" tabindex="-1">English</button>
-          <button type="button" role="menuitemradio" lang="zh-Hans" data-locale="zh-Hans" aria-checked="false" tabindex="-1">简体中文</button>
-          <button type="button" role="menuitemradio" lang="zh-Hant" data-locale="zh-Hant" aria-checked="false" tabindex="-1">繁體中文</button>
-        </div>
-      </div>
+      <a href="#worlds"><i class="nav-icon globe" aria-hidden="true"></i><span data-i18n="worldsNav">Worlds</span></a>
+      <a href="#use"><i class="nav-icon nav-computer" aria-hidden="true"></i><span data-i18n="useNav">Use the skill</span></a>
+      <a href="#contact"><i class="nav-icon nav-envelope" aria-hidden="true"></i><span data-i18n="contactNav">Contact</span></a>
+      <a href="https://github.com/Huangxb326/v1beworld" data-github-repository><img class="nav-icon" src="media/github-mark-white.svg" width="16" height="16" alt="">GitHub</a>
     </nav>
+    <div class="language-menu" hidden>
+      <button type="button" id="languageSelect" class="language-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="languageOptions" aria-label="Language · English">
+        <i class="globe" aria-hidden="true"></i><span id="languageCurrent" lang="en">English</span><i class="dropdown" aria-hidden="true"></i>
+      </button>
+      <div id="languageOptions" class="language-options" role="menu" aria-label="Language" data-aria="language" hidden>
+        <button type="button" role="menuitemradio" lang="en" data-locale="en" aria-checked="true" tabindex="-1">English</button>
+        <button type="button" role="menuitemradio" lang="zh-Hans" data-locale="zh-Hans" aria-checked="false" tabindex="-1">简体中文</button>
+        <button type="button" role="menuitemradio" lang="zh-Hant" data-locale="zh-Hant" aria-checked="false" tabindex="-1">繁體中文</button>
+      </div>
+    </div>
   </header>
 
   <main id="main">
@@ -189,7 +190,7 @@
     <a class="brand" href="./"><img src="media/vibeworld-mark.png" width="28" height="28" alt="">VibeWorld</a>
     <div class="footer-group">
       <p><span data-i18n="email">Email</span> <a href="mailto:huangxb326@gmail.com">huangxb326@gmail.com</a></p>
-      <p><a id="github" data-i18n="github" hidden>GitHub repository</a><span id="github-pending" data-i18n="githubPending">GitHub repository pending publication</span></p>
+      <p><a id="github" href="https://github.com/Huangxb326/v1beworld" data-github-repository data-i18n="github">GitHub repository</a></p>
     </div>
     <div class="footer-group">
       <p><span data-i18n="references">References</span> <a href="https://april-zhu.com/pocketcity">Pocket City</a> · <a href="https://april-zhu.com/pocketnature">Pocket Nature</a> <span class="credit-name">(April Zhu)</span></p>

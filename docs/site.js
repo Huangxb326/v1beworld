@@ -162,12 +162,10 @@ copy.addEventListener('click', async () => {
   }
 });
 
-// GitHub Pages project URLs expose the owner and repository without a local guess.
+// Match the repository to the current GitHub Pages project when the site is forked.
 const pagesOwner = /^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname)?.[1];
 const project = location.pathname.split('/')[1];
 if (pagesOwner && project?.toLowerCase() === 'v1beworld') {
-  const github = document.getElementById('github');
-  github.href = 'https://github.com/' + pagesOwner + '/' + project;
-  github.hidden = false;
-  document.getElementById('github-pending').hidden = true;
+  const url = 'https://github.com/' + pagesOwner + '/' + project;
+  for (const link of document.querySelectorAll('[data-github-repository]')) link.href = url;
 }
