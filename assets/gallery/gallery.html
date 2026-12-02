@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2efe8">
+  <meta name="description" content="$description">
+  <link rel="icon" type="image/png" href="$brand_mark">
+  <title>VibeWorld · $name</title>
+  <style>$css</style>
+</head>
+<body class="$place" data-mode="atlas">
+  <header class="masthead band">
+    <div class="brand"><img class="brand-mark" src="$brand_mark" width="36" height="36" alt="">VibeWorld</div>
+    <p class="masthead-tagline" data-i18n="tagline">$tagline</p>
+    <nav class="masthead-actions" data-aria="header_actions" aria-label="$header_actions">
+      <a class="masthead-email" href="mailto:huangxb326@gmail.com" title="huangxb326@gmail.com">
+        <i class="glyph envelope" aria-hidden="true"></i><span lang="en">E-mail</span>
+      </a>
+      <div class="language-menu">
+        <button type="button" id="languageSelect" class="language-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="languageOptions" aria-label="$language · English">
+          <i class="globe" aria-hidden="true"></i><span id="languageCurrent" lang="en">English</span><i class="dropdown" aria-hidden="true"></i>
+        </button>
+        <div id="languageOptions" class="language-options" role="menu" data-aria="language" aria-label="$language" hidden>
+          <button type="button" role="menuitemradio" lang="en" data-locale="en" aria-checked="true" tabindex="-1">English</button>
+          <button type="button" role="menuitemradio" lang="zh-Hans" data-locale="zh-Hans" aria-checked="false" tabindex="-1">简体中文</button>
+          <button type="button" role="menuitemradio" lang="zh-Hant" data-locale="zh-Hant" aria-checked="false" tabindex="-1">繁體中文</button>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <div class="place-navigation band">$nav</div>
+  <main>
+    <section class="atlas band" aria-labelledby="placeName">
+      <header class="place-title">
+        <div class="geography"><i aria-hidden="true"></i><span data-i18n="region">$region</span></div>
+        <h1 id="placeName" data-i18n="name">$name</h1>
+        <p data-i18n="description">$description</p>
+      </header>
+      <div class="stage" id="stage">
+        <canvas id="fig" tabindex="0" aria-label="$scene"></canvas>
+        <div class="walking-pad" id="walkControls" role="group" data-aria="walk_controls" aria-label="$walk_controls" hidden>
+          <button type="button" data-direction="up" data-aria="up"><i class="glyph arrow-up" aria-hidden="true"></i></button>
+          <button type="button" data-direction="left" data-aria="left"><i class="glyph arrow-left" aria-hidden="true"></i></button>
+          <button type="button" data-direction="down" data-aria="down"><i class="glyph arrow-down" aria-hidden="true"></i></button>
+          <button type="button" data-direction="right" data-aria="right"><i class="glyph arrow-right" aria-hidden="true"></i></button>
+        </div>
+        <i id="playbackAnchor" hidden></i>
+        <div class="console-buttons" role="group" data-aria="controls">
+          <button type="button" id="pan" class="quiet" aria-pressed="false" hidden></button>
+          <button type="button" id="play" class="icon-button" aria-label="$play"><i class="glyph play-symbol" aria-hidden="true"></i></button>
+          <div class="zoom-control" role="group" data-aria="zoom_label">
+            <button type="button" id="zOut" class="icon-button" data-aria="zoom_out"><i class="glyph minus" aria-hidden="true"></i></button>
+            <output id="zoom" aria-hidden="true"></output>
+            <button type="button" id="zIn" class="icon-button" data-aria="zoom_in"><i class="glyph plus" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div class="measure" aria-hidden="true"><span id="scaleLabel"></span><i id="scaleLine"></i></div>
+        <div class="subject" id="viewName" aria-live="polite"></div>
+        <div class="loading" id="loading" role="status">$loading</div>
+      </div>
+      <section id="roomGallery" class="room-gallery" aria-labelledby="roomGalleryTitle" hidden>
+        <h2 id="roomGalleryTitle" data-i18n="interiors_title">$interiors_title</h2>
+        <div id="roomCards" class="room-cards"></div>
+      </section>
+      <section class="console" data-aria="controls">
+        <div id="interiorDiscovery" class="interior-discovery" hidden>
+          <button type="button" id="revealBuildings" class="reveal-buildings" aria-pressed="false" aria-controls="fig" aria-describedby="interiorInstruction"><i class="floor-plan" aria-hidden="true"></i><span data-i18n="discover_interiors">$discover_interiors</span></button>
+          <p id="interiorInstruction" data-i18n="interior_instruction">$interior_instruction</p>
+          <span id="revealState" class="visually-hidden" role="status"></span>
+        </div>
+        <div class="console-line">
+          <div class="medium">
+            <h2 id="renderStyleTitle" data-i18n="medium">$medium</h2>
+            <div id="renderStyle" role="group" aria-labelledby="renderStyleTitle">
+              <button type="button" class="style-choice" data-style="realistic" aria-pressed="true"><span data-i18n="photo">$photo</span></button>
+              <button type="button" class="style-choice" data-style="illustration" aria-pressed="false"><span data-i18n="drawn">$drawn</span></button>
+            </div>
+          </div>
+          <div class="movement" id="movement" role="group" data-aria="travel">
+            <button id="walkToggle" class="primary" type="button" aria-pressed="false" hidden><i class="glyph footstep" aria-hidden="true"></i><span>$walk</span></button>
+            <button id="firstPersonToggle" class="quiet" type="button" aria-pressed="false" hidden>$street</button>
+          </div>
+          <button type="button" id="adjust" class="adjust" aria-controls="adjustment" aria-expanded="false"><i class="glyph horizon" aria-hidden="true"></i><span data-i18n="adjust">$adjust</span><i class="glyph chevron" aria-hidden="true"></i></button>
+        </div>
+        <div id="playbackSlot"></div>
+        <div id="adjustment" class="adjustment" hidden>
+          <div class="conditions">
+            <h2 data-i18n="climate">$climate</h2>
+            <div id="chips" class="chips" role="group" data-aria="climate"></div>
+            <button id="snow" class="quiet" type="button" hidden></button>
+            <label class="event" id="eventWrap"><span data-i18n="event">$event</span><select id="event"></select></label>
+            <p id="conditionNote"></p>
+          </div>
+          <section id="mapLegend" class="map-legend" hidden><h2 id="mapKeyTitle"></h2><div id="mapKeyItems" role="group" aria-labelledby="mapKeyTitle"></div></section>
+        </div>
+        <p id="hint" class="hint"></p>
+      </section>
+      <section class="sequence" aria-labelledby="sequenceTitle">
+        <div class="sequence-heading">
+          <h2 id="sequenceTitle" data-i18n="sequence">$sequence</h2>
+          <div class="camera-shortcuts" role="group" data-aria="camera_modes">
+            <button type="button" data-camera="bird" class="quiet" aria-pressed="false" data-i18n="bird">$bird</button>
+            <button type="button" data-camera="cine" class="quiet" aria-pressed="false" data-i18n="orbit">$orbit</button>
+          </div>
+        </div>
+        <div class="frames" id="views" role="group" data-aria="sequence"></div>
+      </section>
+    </section>
+
+    <section class="archive" id="making-of" aria-labelledby="archiveTitle" tabindex="-1"><div class="band">
+      <div class="archive-heading"><h2 id="archiveTitle" data-i18n="archive_title">$archive_title</h2><p class="archive-intro" id="archiveIntro" data-i18n="archive_intro">$archive_intro</p></div>
+      <div class="archive-grid">
+        <article><h3 data-i18n="record_title">$record_title</h3><p data-i18n="record">$record</p><p class="coordinates">$extent <span data-i18n="metreUnit">$metreUnit</span></p></article>
+        <article><h3 data-i18n="interpret_title">$interpret_title</h3><p data-i18n="interpret">$interpret</p><details><summary data-i18n="details">$details</summary><dl id="referenceNotes"></dl></details></article>
+        <article><h3 data-i18n="credit_title">$credit_title</h3>
+          <p><span data-i18n="inspiration_lead">$inspiration_lead</span><a href="https://april-zhu.com/pocketcity" target="_blank" rel="noopener">Pocket City</a><span data-i18n="inspiration_tail">$inspiration_tail</span></p>
+          <p data-i18n="drawing_credit">$drawing_credit</p>
+          <ul>
+          <li><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright" data-i18n="osm_license">$osm_license</a></li>
+          <li id="elevationCredit"><a target="_blank" rel="noopener" href="$elevation_url" data-i18n="elevation_source">$elevation_source</a></li>
+          <li><a target="_blank" rel="noopener" href="https://www.shidianguji.com/book/SK2386/chapter/1llrueh9i7imy" data-i18n="verse_credit">$verse_credit</a></li>
+          </ul>
+          <ul id="sceneCredits" hidden></ul>
+          <p><a href="$license_url" download="Pocket-City-LICENSE.txt" data-i18n="license_notice">$license_notice</a></p>
+        </article>
+      </div>
+    </div></section>
+  </main>
+  <footer class="footer band">
+    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-i18n="osm">$osm</a>
+    <a class="footer-contact" href="mailto:huangxb326@gmail.com">
+      <i class="glyph envelope" aria-hidden="true"></i><span data-i18n="contact_link">$contact_link</span>
+    </a>
+  </footer>
+$model
+</body>
+</html>

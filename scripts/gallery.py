@@ -1,0 +1,193 @@
+"""Package a scene, its rendering engine and its multilingual atlas as one offline page."""
+import base64
+from html import escape
+import json
+import math
+import os
+from stat import S_IMODE
+from pathlib import Path
+from string import Template
+from uuid import uuid4
+from urllib.parse import urlsplit
+
+ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'gallery'
+
+
+def json_block(name, data):
+    content = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
+    return f'<script type="application/json" id="{name}">{content}</script>\n'
+
+
+def projection_data(scene, city, gallery):
+    """Project the terrain and building bounds in the same orthographic basis as the painter."""
+    meta = scene['meta']
+    size = meta['size']
+    camera = dict(yaw=-35, pitch=33, x=0, y=0, z=4, zoom=302 / (size * 1.62))
+    authored = {**city.get('cameras', {}).get('iso', {}), **gallery.get('opening', {})}
+    camera.update(authored)
+    yaw, pitch = (math.radians(camera[k]) for k in ('yaw', 'pitch'))
+    sin_y, cos_y = math.sin(yaw), math.cos(yaw)
+    sin_p, cos_p = math.sin(pitch), math.cos(pitch)
+    half = size / 2
+    terrain = scene.get('terrain') or {}
+    points = [(x, y, -2) for x in (-half, half) for y in (-half, half)]
+    if terrain:
+        grid = terrain['grid']
+        step = size / (grid - 1)
+        points.extend(((i % grid) * step - half, (i // grid) * step - half, z)
+                      for i, z in enumerate(terrain['heights']))
+    if 'height' in scene:  # Native landscape terrain is encoded relative to the lowest sample.
+        relief = meta['high'] - meta['low']
+        points.extend((x, y, relief) for x in (-half, half) for y in (-half, half))
+    else:
+        defaults = city.get('styles', {}).get('default', {})
+        bases = terrain.get('buildingBases', {})
+        for building in scene.get('buildings', []):
+            style = {**defaults, **city.get('buildings', {}).get(building['id'], {})}
+            levels = building.get('lv') or style.get('levels') or 3
+            floor = style.get('floor') or city.get('level') or 3.2
+            height = style.get('height') or building.get('h') or (levels * floor + (building.get('rh') or 2))
+            base = (building.get('terrainSection') or {}).get('base', bases.get(building.get('of') or building['id'], 0))
+            points.extend((p[0], p[1], base + height) for p in building['ring'])
+    lo, hi, radius = math.inf, -math.inf, 0
+    for x, y, z in points:
+        dx, dy = x - camera['x'], y - camera['y']
+        radius = max(radius, abs(-sin_y * dx + cos_y * dy))
+        up = -sin_p * (cos_y * dx + sin_y * dy) + cos_p * z
+        lo, hi = min(lo, up), max(hi, up)
+    if 'z' not in authored:
+        camera['z'] = (lo + hi) / (2 * cos_p)
+    centre = cos_p * camera['z']
+    scale = 2 * math.sqrt(1.5)
+    frame = {'opening': camera, 'projectedExtents': [radius * scale, max(hi - centre, centre - lo) * scale]}
+    if 'portraitPitch' in gallery:
+        frame['portraitPitch'] = gallery['portraitPitch']
+    return frame
+
+
+def read_config(city_path):
+    config_path = Path(city_path).with_suffix('.gallery.json')
+    # A sibling gallery.json belongs to the conventional city.json in the same folder.
+    if Path(city_path).name == 'city.json':
+        config_path = Path(city_path).with_name('gallery.json')
+    return json.loads(config_path.read_text(encoding='utf-8')) if config_path.is_file() else {}
+
+
+def source_url(url):
+    return url if url and urlsplit(url).scheme in ('https', 'http') else ''
+
+
+def editions_for(city, gallery, landscape, elevation):
+    dictionary = json.loads((ASSETS / 'ui.json').read_text(encoding='utf-8'))
+    states = city.get('seasons', []) + city.get('occasions', [])
+    result = {}
+    for code, ui in dictionary.items():
+        authored = gallery.get('locales', {}).get(code, {})
+        original = code == gallery.get('sourceLocale', 'en')
+        titles = {v['id']: v['label'] if original else f"{ui['viewLabel']} {i}"
+                  for i, v in enumerate(city.get('views', []), 1)}
+        conditions = {}
+        for i, state in enumerate(states, 1):
+            note = state.get('note') or {}
+            label = state['label'] if original else ui.get(state['id'], f"{ui['climate']} {i}")
+            conditions[state['id']] = {'label': label, 'text': note.get('text', '') if original else ui['conditionHelp'],
+                                       'source': note.get('source', '') if original else ui['sourceLabel'],
+                                       'url': source_url(note.get('url'))}
+        notes = []
+        for i, note in enumerate(city.get('notes', []), 1):
+            title = note.get('title', '') if original else f"{ui['referenceLabel']} {i}"
+            notes.append({'title': title, 'text': note.get('text', '') if original else '',
+                          'links': [{'label': link.get('label', '') if original else f"{ui['sourceLabel']} {j}",
+                                     'url': source_url(link.get('url'))}
+                                    for j, link in enumerate(note.get('links', []), 1)]})
+        interpretation = ui['landscapeInterpret' if landscape else 'streetInterpret']
+        legend = [{'name': item['name'] if original else f"{ui['mapKey']} {i}",
+                   'source': item.get('source', '') if original else ''}
+                  for i, item in enumerate(city.get('legend', []), 1)]
+        edition = {
+            **ui,
+            'name': city['name'], 'region': city.get('region', ''),
+            'description': (city.get('description') or city.get('place') or ui['placeIntro']) if original else ui['placeIntro'],
+            'scene': f"{ui['sceneLabel']} · {city['name']}",
+            'climate': (city.get('seasonLabel') or ui['climate']) if original else ui['climate'],
+            'record': ui['landscapeRecord' if landscape else 'streetRecord'],
+            'interpret': (city.get('mapNote') or interpretation) if original else interpretation,
+            'elevation_source': elevation.get('source', {}).get('name', ''),
+            'notes': notes, 'legend': legend, 'credits': city.get('credits') or [],
+            **authored,
+        }
+        if landscape:
+            edition['credits'] = [*edition['credits'], {'label': ui['landscapeCredit'],
+                                                        'url': 'https://april-zhu.com/pocketnature'}]
+        edition['titles'] = {**titles, **authored.get('titles', {})}
+        translations = authored.get('conditions', {})
+        edition['conditions'] = {key: {**note, **translations.get(key, {})} for key, note in conditions.items()}
+        if city.get('terrainUnavailable'):
+            edition['record'] += ' ' + ui['terrainUnavailable']
+        if elevation and 'base' in elevation and 'top' in elevation:
+            text = f"{elevation['base']:g}–{elevation['top']:g} {ui['metreUnit']} ({ui['datum']})."
+            for value, key in ((elevation.get('step'), 'modelSpacing'), (elevation['source'].get('spacing'), 'sourceSpacing')):
+                if value is not None:
+                    text += f" {ui[key]} · {value} {ui['metreUnit']}."
+            src = elevation['source']
+            links = []
+            if source_url(src.get('url')):
+                links.append({'label': src.get('name') or ui['elevationLabel'], 'url': src['url']})
+            edition['notes'] = [*edition['notes'], {'title': ui['elevationLabel'], 'text': text, 'links': links}]
+        result[code] = edition
+    return result
+
+
+def render_gallery(scene, city, model_blocks, interiors, config_path, nav=''):
+    gallery = read_config(config_path)
+    elevation = city.get('groundElevation') or {}
+    if not elevation and scene.get('terrain'):
+        terrain = scene['terrain']
+        elevation = {'source': terrain['source'], 'base': terrain['baseElevation'],
+                     'top': terrain['baseElevation'] + max(terrain['heights']),
+                     'step': scene['meta']['size'] / (terrain['grid'] - 1)}
+    editions = editions_for(city, gallery, 'height' in scene, elevation)
+    projection = projection_data(scene, city, gallery)
+    initial_season = gallery.get('season', city.get('defaultSeason'))
+    if initial_season in {state['id'] for state in city.get('seasons', [])}:
+        projection['season'] = initial_season
+    rooms = []
+    if interiors:
+        from gallery_rooms import choose_rooms
+        rooms = choose_rooms(interiors)
+    blocks = [*model_blocks, json_block('editions', editions), json_block('projectionData', projection),
+              json_block('roomGalleryData', rooms)]
+    runtime = '\n'.join((ASSETS / name).read_text(encoding='utf-8') for name in ('edition.js', 'photographs.js', 'page.js'))
+    blocks.append('<script>\n' + runtime + '\n</script>\n')
+    meta = scene['meta']
+    license_bytes = (ASSETS.parents[1] / 'LICENSE').read_bytes()
+    brand_mark = base64.b64encode((ASSETS / 'vibeworld-mark.png').read_bytes()).decode('ascii')
+    strings = {key: escape(value, quote=True) for key, value in editions['en'].items() if isinstance(value, str)}
+    tabs = []
+    for item in nav.split(',') if nav else []:
+        name, url = item.split('=', 1)
+        if not urlsplit(url).scheme and not url.startswith('//'):
+            current = ' aria-current="page"' if name == city['name'] else ''
+            tabs.append(f'<a href="{escape(url, quote=True)}"{current}>{escape(name)}</a>')
+    return Template((ASSETS / 'gallery.html').read_text(encoding='utf-8')).substitute(
+        strings, css=(ASSETS / 'gallery.css').read_text(encoding='utf-8'), model=''.join(blocks),
+        brand_mark='data:image/png;base64,' + brand_mark,
+        place='sage' if gallery.get('palette') == 'sage' else 'paper',
+        nav='<nav class="place-links">' + ' · '.join(tabs) + '</nav>' if tabs else '',
+        extent=f"{meta['lat']:.5f}°, {meta['lon']:.5f}° · {meta['size']:g} × {meta['size']:g}",
+        elevation_url=escape(source_url(elevation.get('source', {}).get('url')), quote=True),
+        license_url='data:text/plain;charset=utf-8;base64,' + base64.b64encode(license_bytes).decode('ascii'))
+
+
+def write_gallery(output, html):
+    target = Path(output)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(f'.{target.name}.{uuid4().hex}.tmp')
+    try:
+        with temporary.open('x', encoding='utf-8') as stream:
+            stream.write(html)
+        if target.exists():
+            os.chmod(temporary, S_IMODE(target.stat().st_mode))
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
