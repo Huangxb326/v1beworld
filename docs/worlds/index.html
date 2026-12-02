@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse 100 interactive miniature worlds by location, region and scene type.">
+  <meta name="theme-color" content="#141815">
+  <title>VibeWorld · Worlds</title>
+  <link rel="icon" href="../media/vibeworld-mark.png">
+  <link rel="stylesheet" href="../site.css?v=3">
+  <link rel="stylesheet" href="catalog.css?v=1">
+  <script src="../language.js?v=3" defer></script>
+  <script src="catalog-data.js?v=1" defer></script>
+  <script src="catalog.js?v=1" defer></script>
+</head>
+<body class="catalog-page">
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+  <header class="masthead wrap">
+    <a class="brand" href="../index.html"><img src="../media/vibeworld-mark.png" width="34" height="34" alt="">VibeWorld</a>
+    <nav aria-label="Site navigation" data-aria="navigation">
+      <a href="./index.html" aria-current="page"><i class="nav-icon globe" aria-hidden="true"></i><span data-i18n="worldsNav">Worlds</span></a>
+      <a href="../index.html#use"><i class="nav-icon nav-computer" aria-hidden="true"></i><span data-i18n="useNav">Use the skill</span></a>
+      <a href="#contact"><i class="nav-icon nav-envelope" aria-hidden="true"></i><span data-i18n="contactNav">Contact</span></a>
+      <a href="https://github.com/Huangxb326/v1beworld" data-github-repository><img class="nav-icon" src="../media/github-mark-white.svg" width="16" height="16" alt="">GitHub</a>
+    </nav>
+    <div class="language-menu" hidden>
+      <button type="button" id="languageSelect" class="language-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="languageOptions" aria-label="Language · English">
+        <i class="globe" aria-hidden="true"></i><span id="languageCurrent" lang="en">English</span><i class="dropdown" aria-hidden="true"></i>
+      </button>
+      <div id="languageOptions" class="language-options" role="menu" aria-label="Language" data-aria="language" hidden>
+        <button type="button" role="menuitemradio" lang="en" data-locale="en" aria-checked="true" tabindex="-1">English</button>
+        <button type="button" role="menuitemradio" lang="zh-Hans" data-locale="zh-Hans" aria-checked="false" tabindex="-1">简体中文</button>
+        <button type="button" role="menuitemradio" lang="zh-Hant" data-locale="zh-Hant" aria-checked="false" tabindex="-1">繁體中文</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="catalog-index wrap" id="main">
+    <section class="catalog-intro" aria-labelledby="catalog-title">
+      <h1 id="catalog-title" data-i18n="catalogHeading">Worlds</h1>
+      <p data-i18n="catalogIntro">Explore 100 miniature worlds, from hillside streets and lively harbors to terraces and glaciers.</p>
+    </section>
+
+    <form id="catalog-filters" class="catalog-filters" role="search" aria-label="Find a world" data-aria="catalogSearch" hidden>
+      <label class="catalog-field catalog-query">
+        <span data-i18n="searchLabel">Search worlds</span>
+        <input id="catalog-search" type="search" placeholder="Try Budapest or 044" data-placeholder="searchPlaceholder" autocomplete="off">
+      </label>
+      <label class="catalog-field">
+        <span data-i18n="regionLabel">Region</span>
+        <select id="catalog-region">
+          <option value="" data-i18n="regionAll">All regions</option>
+          <option value="asia-pacific" data-i18n="regionAsiaPacific">Asia-Pacific</option>
+          <option value="europe" data-i18n="regionEurope">Europe</option>
+          <option value="africa" data-i18n="regionAfrica">Africa</option>
+          <option value="west-central-asia" data-i18n="regionWestCentralAsia">West and Central Asia</option>
+          <option value="americas" data-i18n="regionAmericas">Americas</option>
+        </select>
+      </label>
+      <label class="catalog-field">
+        <span data-i18n="typeLabel">Scene type</span>
+        <select id="catalog-type">
+          <option value="" data-i18n="typeAll">All types</option>
+          <option value="street" data-i18n="typeStreet">Neighborhoods</option>
+          <option value="landscape" data-i18n="typeLandscape">Landscapes</option>
+        </select>
+      </label>
+      <button type="reset" class="button secondary" data-i18n="reset">Reset filters</button>
+    </form>
+
+    <p id="catalog-count" class="catalog-count" role="status"></p>
+    <p id="catalog-empty" class="catalog-empty" data-i18n="empty" hidden>No worlds match your filters. Try another place or reset the filters.</p>
+    <ol class="catalog-worlds" id="catalog-worlds" role="list" aria-label="Worlds" data-aria="catalogList"></ol>
+    <noscript><p>The interactive catalog requires JavaScript. Visit the <a href="../index.html">VibeWorld home page</a> for featured scenes.</p></noscript>
+  </main>
+
+  <footer class="footer wrap" id="contact">
+    <a class="brand" href="../index.html"><img src="../media/vibeworld-mark.png" width="28" height="28" alt="">VibeWorld</a>
+    <div class="footer-group">
+      <p><span data-i18n="email">Email</span> <a href="mailto:huangxb326@gmail.com">huangxb326@gmail.com</a></p>
+      <p><a id="github" href="https://github.com/Huangxb326/v1beworld" data-github-repository data-i18n="github">GitHub repository</a></p>
+    </div>
+    <div class="footer-group">
+      <p><span data-i18n="references">References</span> <a href="https://april-zhu.com/pocketcity">Pocket City</a> · <a href="https://april-zhu.com/pocketnature">Pocket Nature</a> <span class="credit-name">(April Zhu)</span></p>
+      <p><span data-i18n="mapData">Map data</span> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+    </div>
+  </footer>
+</body>
+</html>

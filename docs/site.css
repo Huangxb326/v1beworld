@@ -103,6 +103,7 @@ h2 { font: 700 clamp(1.8rem, 3vw, 2.75rem)/1.21 "Baskerville", Georgia, serif; l
 .world-meta { color: var(--accent); font-size: .84rem; }
 .world h3 { margin-block: 2px 3px; font-size: 1.23rem; line-height: 1.4; }
 .world-copy p:not(.world-meta) { color: var(--quiet); font-size: .94rem; }
+.collection-more { display: flex; justify-content: center; margin-top: 26px; }
 
 .guide { border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(22px, 6vw, 96px); padding-block: clamp(34px, 5vw, 72px); }
 .guide .button { margin-top: 22px; }

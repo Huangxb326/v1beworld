@@ -1,0 +1,37 @@
+.catalog-page .masthead [aria-current="page"] { color: var(--accent); }
+.catalog-index { max-width: 1040px; padding-block: clamp(32px, 5vw, 72px) clamp(48px, 6vw, 84px); }
+.catalog-intro { margin-bottom: clamp(22px, 3.5vw, 42px); }
+.catalog-intro h1 { font: 700 clamp(2.55rem, 5.7vw, 5.1rem)/1.05 "Baskerville", Georgia, serif; letter-spacing: -.052em; }
+.catalog-intro p { max-width: 62ch; margin-top: 10px; color: var(--quiet); }
+.catalog-filters { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.catalog-field { display: grid; gap: 5px; min-width: 0; color: var(--quiet); font-size: .875rem; font-weight: 600; }
+.catalog-field input, .catalog-field select { display: block; width: 100%; min-height: 46px; margin: 0; padding: 8px 12px; border: 1px solid #53614f; border-radius: 6px; background-color: var(--panel); color: var(--text); font-family: inherit; font-size: 1rem; font-weight: 400; line-height: 1.35; }
+.catalog-field select { appearance: none; padding-inline-end: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23b8c1b4' stroke-width='1.35'/%3E%3C/svg%3E"); background-position: right 12px center; background-size: 12px 8px; background-repeat: no-repeat; }
+.catalog-field input::placeholder { color: #a1ad9d; }
+.catalog-filters .button { min-height: 46px; cursor: pointer; background: transparent; }
+.catalog-filters .button:hover { background: #283323; }
+.catalog-count { min-height: 1.7em; margin-block: 19px 9px; color: var(--quiet); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.catalog-empty { padding: 20px 0; border-top: 1px solid var(--line); color: var(--quiet); }
+
+.catalog-worlds { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.catalog-world { border-bottom: 1px solid var(--line); }
+.catalog-entry { display: grid; grid-template-columns: minmax(148px, .39fr) minmax(0, 1fr); align-items: center; gap: clamp(15px, 3.1vw, 38px); padding: clamp(12px, 1.7vw, 21px) 0; text-decoration: none; border-radius: 4px; }
+.catalog-thumbnail { display: block; width: 100%; max-width: 290px; height: auto; aspect-ratio: 8 / 5; object-fit: contain; border: 1px solid #445242; border-radius: 8px; background: radial-gradient(ellipse at 50% 32%, #bac4b4, #869182); }
+.catalog-record { display: grid; gap: 5px; min-width: 0; padding-inline-end: 6px; }
+.catalog-meta { color: var(--accent); font-size: .875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.catalog-record h2 { color: var(--text); font-size: clamp(1.23rem, 2.3vw, 2rem); line-height: 1.18; overflow-wrap: anywhere; }
+.catalog-description { max-width: 65ch; color: var(--quiet); font-size: clamp(.875rem, 1.55vw, 1rem); }
+.catalog-entry:hover h2, .catalog-entry:focus-visible h2 { color: var(--accent); }
+.catalog-entry:hover .catalog-thumbnail, .catalog-entry:focus-visible .catalog-thumbnail { border-color: #82986f; }
+
+@media (max-width: 750px) {
+  .catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalog-query { grid-column: 1 / -1; }
+  .catalog-filters .button { justify-self: start; }
+}
+@media (max-width: 520px) {
+  .catalog-entry { grid-template-columns: minmax(76px, 30%) minmax(0, 1fr); align-items: start; gap: 11px; }
+  .catalog-record { gap: 4px; padding-inline-end: 0; }
+  .catalog-description { line-height: 1.53; }
+  .catalog-thumbnail { margin-top: 2px; border-radius: 5px; }
+}

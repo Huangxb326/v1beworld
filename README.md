@@ -43,8 +43,8 @@ Use a landscape configuration and `--focus landscape` when terrain is the primar
 
 [Open the interactive VibeWorld gallery](https://huangxb326.github.io/v1beworld/).
 
-The launch collection contains [ten offline worlds](docs/worlds/), including Széll Kálmán Square in Budapest.
-Download a scene's HTML file and open it in a browser to explore it offline.
+The project homepage features ten selected scenes. [Browse all 100 worlds](https://huangxb326.github.io/v1beworld/worlds/)
+or download a scene file from [the offline collection](docs/worlds/) and open it in a browser.
 
 ### Local catalog checks
 
