@@ -3,12 +3,13 @@
 This does not run landmark code, re-download maps, or re-generate any interiors.
 """
 import argparse
+from html import escape
 from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
 
-from gallery import ASSETS, assemble_gallery, write_gallery
+from gallery import ASSETS, assemble_gallery, english_place, json_block, write_gallery
 
 
 class Blocks(HTMLParser):
@@ -53,6 +54,47 @@ class Blocks(HTMLParser):
 
     def data(self, key):
         return json.loads(self.source(key))
+
+
+def upgrade_language(page, entry=None):
+    """Refresh a trusted export's locale fields and shared menu, leaving model scripts intact."""
+    tag = '<script type="application/json" id="editions">'
+    if page.count(tag) != 1:
+        raise ValueError('Expected one language dictionary')
+    start = page.index(tag)
+    end = page.index('</script>', start)
+    editions = json.loads(page[start + len(tag):end])
+    before = editions['en']
+    after = english_place(before, (entry or {}).get('en'))
+    if before != after:
+        editions['en'] = after
+        page = page[:start] + json_block('editions', editions).rstrip() + page[end + len('</script>'):]
+        # Keep the initial, script-free markup in sync with the live player.
+        for key, prefix, suffix in (
+            ('region', '<span data-i18n="region">', '</span>'),
+            ('scene', '<canvas id="fig" tabindex="0" aria-label="', '"></canvas>'),
+            ('name', '<title>VibeWorld · ', '</title>'),
+            ('name', '<h1 id="placeName" data-i18n="name">', '</h1>'),
+        ):
+            if before.get(key) == after[key]:
+                continue
+            old = prefix + escape(before.get(key) or '') + suffix
+            if page.count(old) != 1:
+                raise ValueError(f'Unrecognized gallery markup for {key}')
+            page = page.replace(old, prefix + escape(after[key]) + suffix, 1)
+
+    # Only replace the edition controller, never the gallery or a site's custom scripts.
+    controller = (ASSETS / 'edition.js').read_text(encoding='utf-8').strip()
+    if controller not in page:
+        first, last = controller.splitlines()[0], controller.splitlines()[-1]
+        if page.count(first) != 1 or page.count(last) != 1:
+            raise ValueError('Unrecognized language controller')
+        start = page.index(first)
+        end = page.index(last, start) + len(last)
+        if '</script>' in page[start:end]:
+            raise ValueError('Unexpected language controller boundary')
+        page = page[:start] + controller + page[end:]
+    return page
 
 
 def check_preserved(before, after):
@@ -133,7 +175,14 @@ def reframe(path, start='cinema'):
     settings = {'director': {'start': start}, 'palette': 'sage' if '<body class="sage"' in html else 'paper'}
     if 'directorData' in blocks.items:
         settings['director']['views'] = [s['view'] for s in blocks.data('directorData')['shots'] if 'view' in s]
-    page = assemble_gallery(scene, city, parts, blocks.data('editions'), blocks.data('projectionData'),
+    # A full rebuild replaces the player. Only read the old dictionary, so
+    # older templates need not have the current menu or initial HTML labels.
+    editions = blocks.data('editions')
+    english = english_place(editions['en'])
+    if english != editions['en']:
+        editions['en'] = english
+        blocks.items['editions'] = [json.dumps(editions, ensure_ascii=False)]
+    page = assemble_gallery(scene, city, parts, editions, blocks.data('projectionData'),
                             blocks.data('roomGalleryData'), settings, blocks.navigation, layouts)
     check_preserved(blocks, Blocks(page))
     return page

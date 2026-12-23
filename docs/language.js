@@ -42,6 +42,22 @@ function installLanguageMenu(translations, defaultStrings, onChange) {
     trigger.setAttribute('aria-label', words.language + ' · ' + name);
   }
 
+  function updateLanguageUrl() {
+    const url = new URL(location.href);
+    if (url.searchParams.get('lang') === edition) return;
+    url.searchParams.set('lang', edition);
+    try { history.replaceState(history.state, '', url); } catch { /* Restricted file URL. */ }
+  }
+
+  function select(code) {
+    if (!Object.hasOwn(editions, code)) return;
+    const changed = code !== edition;
+    if (changed) showEdition(code);
+    try { sessionStorage.setItem(storageKey, code); } catch { /* Storage can be disabled. */ }
+    updateLanguageUrl();
+    if (changed) onChange(code, editions[code]);
+  }
+
   function focusLanguage(item) {
     for (const option of items) option.tabIndex = option === item ? 0 : -1;
     item.focus({ preventScroll: true });
@@ -77,7 +93,10 @@ function installLanguageMenu(translations, defaultStrings, onChange) {
   if (Object.hasOwn(editions, requested)) showEdition(requested);
   else restoreLanguage();
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted && restoreLanguage()) onChange(edition, editions[edition]);
+    if (event.persisted && restoreLanguage()) {
+      updateLanguageUrl();
+      onChange(edition, editions[edition]);
+    }
   });
 
   trigger.parentElement.hidden = false;
@@ -88,15 +107,7 @@ function installLanguageMenu(translations, defaultStrings, onChange) {
   options.addEventListener('click', (event) => {
     const item = event.target.closest('[data-locale]');
     if (!item) return;
-    if (item.dataset.locale !== edition) {
-      showEdition(item.dataset.locale);
-      try {
-        sessionStorage.setItem(storageKey, edition);
-      } catch {
-        // Language switching is still available without storage.
-      }
-      onChange(edition, editions[edition]);
-    }
+    select(item.dataset.locale);
     closeLanguageMenu(true);
   });
   trigger.addEventListener('keydown', (event) => {
@@ -127,11 +138,7 @@ function installLanguageMenu(translations, defaultStrings, onChange) {
   return {
     get code() { return edition; },
     get words() { return editions[edition]; },
-    select(code) {
-      if (code === edition || !Object.hasOwn(editions,code)) return;
-      showEdition(code);
-      onChange(code,editions[code]);
-    },
+    select,
   };
 }
 

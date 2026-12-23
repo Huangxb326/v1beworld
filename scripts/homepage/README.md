@@ -1,6 +1,6 @@
 # VibeWorld homepage
 
-Open [the homepage](../../docs/index.html) directly or serve the complete `docs/` directory as a static site. Use `?world=008&lang=zh-Hans` to start on a catalog entry. The supported locales are `en`, `zh-Hans` and `zh-Hant`.
+Open [the homepage](../../docs/index.html) directly or serve the complete `docs/` directory as a static site. Use `?world=008&lang=zh-Hans` to start on a catalog entry. The supported locales are `en`, `zh-Hans` and `zh-Hant`. A new session starts in English. A valid `lang` parameter takes priority over a saved choice. Changing language updates the current address so that refreshing the page keeps that choice.
 
 The horizontal reel, searchable atlas and small globe use `docs/worlds/catalog-data.js`. The selected player stays visible until the next scene paints. Rapid selections coalesce into one load. Use the arrows, swipe, or focus the reel and use the left and right keys. Changing the globe candidate takes effect when you confirm.
 
@@ -35,6 +35,8 @@ python -B tests/test_homepage.py
 Optional JPEG stills follow the names `docs/media/frames/101-opening.jpg` and `docs/media/frames/101-second.jpg`. Run the regular preparation command for new exports outside the offline collection.
 
 The homepage uses `home.css`, `site.js`, `globe.js` and `translations.js`. Embedded galleries load `scene-preview.js` and `scene-preview.css` only when framed with `?embed=1`. The version query on `site.js` also versions the player URL and both preview files. Bump it in `docs/index.html` when these resources change.
+
+The preparation command also refreshes the shared language menu and repairs missing or untranslated English place names, regions and canvas labels. It uses the English catalog name and place when needed. A separate tour can reuse a catalog translation only when its center and size match exactly one entry. The command preserves authored English labels, Chinese editions and source data. After changing the language menu, refresh both the catalog and the script version in `docs/index.html`.
 
 New builds and imports both use `install_viewer` in `scripts/gallery.py`. It embeds `assets/gallery/viewer.css` and `viewer.js` in the self-contained HTML. Run `python -B scripts/homepage/catalog.py` after editing these assets. The sync also updates the viewer in existing featured exports and checks their named script blocks.
 

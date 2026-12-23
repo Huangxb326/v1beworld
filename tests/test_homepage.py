@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 sys.path.insert(0, str(ROOT / "scripts"))
 from homepage.catalog import OFFLINE, HOOK, LANGUAGE, PHOTO_GUARD, ROOM_LINK, embedded, parse_catalog
-from gallery import ASSETS, install_viewer
-from reframe import Blocks, check_preserved
+from gallery import ASSETS, HAN, editions_for, install_viewer, json_block
+from reframe import Blocks, check_preserved, upgrade_language
 
 
 class Homepage(HTMLParser):
@@ -48,9 +48,44 @@ class HomepageTest(unittest.TestCase):
     def test_catalog_rejects_ambiguous_ids_and_nonlocal_files(self):
         first = self.catalog[0]
         for records in ([first, first], [dict(first, file='../' + first['file'])],
-                        [dict(first, file=self.catalog[1]['file'])]):
+                        [dict(first, file=self.catalog[1]['file'])], [dict(first, en=None)],
+                        [dict(first, en=dict(first['en'], place='港区'))]):
             with self.assertRaises(ValueError):
                 parse_catalog('const CATALOG_WORLDS = ' + json.dumps(records) + ';')
+
+    def test_generated_canvas_uses_the_localized_name(self):
+        city = {"name": "港口", "region": "海岸"}
+        locales = {"en": {"name": "São Luís", "region": "Maranhão, Brazil"},
+                   "zh-Hant": {"name": "海港"}}
+        config = {"sourceLocale": "zh-Hans", "locales": locales}
+        editions = editions_for(city, config, False, {})
+        self.assertEqual(editions["en"]["scene"], "Interactive model · São Luís")
+        self.assertEqual(editions["zh-Hant"]["scene"], "互動式微縮模型 · 海港")
+        self.assertEqual(editions["zh-Hans"]["name"], city["name"])
+        locales["en"]["scene"] = "Explore the waterfront"
+        self.assertEqual(editions_for(city, config, True, {})["en"]["scene"], locales["en"]["scene"])
+        fallback = editions_for(city, {}, False, {})["en"]
+        self.assertEqual((fallback["name"], fallback["region"], fallback["scene"]),
+                         ("Interactive model", "", "Interactive model"))
+
+    def test_import_localizes_legacy_labels_once_without_changing_other_editions(self):
+        editions = {"en": {"name": "Harbour", "region": "港区", "scene": "Model · 港口"},
+                    "zh-Hans": {"name": "港口"}, "zh-Hant": {"name": "海港"}}
+        old = (json_block("editions", editions) + '<span data-i18n="region">港区</span>'
+               '<canvas id="fig" tabindex="0" aria-label="Model · 港口"></canvas>'
+               '<script>' + (ASSETS / "edition.js").read_text(encoding="utf-8") + '</script>')
+        entry = {"en": {"name": "Pier & Bay", "place": "North & South"}}
+        new = upgrade_language(old, entry)
+        result = Blocks(new).data("editions")
+        self.assertEqual(result["en"], {"name": "Harbour", "region": "North & South",
+                                        "scene": "Interactive model · Pier & Bay"})
+        self.assertIn('aria-label="Interactive model · Pier &amp; Bay"', new)
+        self.assertIn('>North &amp; South</span>', new)
+        for locale in ("zh-Hans", "zh-Hant"):
+            self.assertEqual(result[locale], editions[locale])
+        self.assertEqual(upgrade_language(new, entry), new)
+        with self.assertRaisesRegex(ValueError, "editions"):
+            check_preserved(Blocks(new), Blocks(new.replace("Harbour", "Changed")))
 
     def test_relative_links_work_from_disk(self):
         for link in self.page.links:
@@ -113,7 +148,13 @@ class HomepageTest(unittest.TestCase):
                     for field in ("name", "place", "description"):
                         self.assertTrue(world[locale][field])
                 page = (DOCS / "worlds" / world["file"]).read_text(encoding="utf-8")
-                meta = Blocks(page).data("sceneMeta")
+                blocks = Blocks(page)
+                meta = blocks.data("sceneMeta")
+                english = blocks.data("editions")["en"]
+                for field in ("name", "region", "scene"):
+                    self.assertTrue(english[field].strip())
+                    self.assertNotRegex(english[field], HAN)
+                self.assertTrue(upgrade_language(page, world) == page)
                 self.assertEqual(world["center"], [meta["lon"], meta["lat"]])
                 self.assertIn(LANGUAGE, page)
                 self.assertTrue(ROOM_LINK in page or "if(requestedRoom)" in page)
@@ -148,7 +189,8 @@ class HomepageTest(unittest.TestCase):
                 world = catalog[source.name]
                 number = world["id"]
                 page = (DOCS / "worlds" / source.name).read_text(encoding="utf-8")
-                self.assertTrue(embedded(source.read_text(encoding="utf-8")) == page, source.name)
+                localized = upgrade_language(source.read_text(encoding="utf-8"), world)
+                self.assertTrue(embedded(localized) == page, source.name)
                 data = Blocks(page)
                 self.assertTrue(data.data("directorData")["shots"])
                 self.assertIn("cinema?.preview", page)

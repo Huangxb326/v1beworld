@@ -8,8 +8,8 @@ import sys
 DOCS = Path(__file__).resolve().parents[2] / 'docs'
 OFFLINE = DOCS.parent / 'offline' / 'VibeWorld'
 sys.path.insert(0, str(DOCS.parent / 'scripts'))
-from reframe import Blocks, check_preserved
-from gallery import install_viewer
+from reframe import Blocks, check_preserved, upgrade_language
+from gallery import HAN, install_viewer
 
 EMBED = "window.parent !== window && params.get('embed') === '1'"
 LANGUAGE = "showEdition(Object.hasOwn(editions,params.get('lang'))?params.get('lang'):'en');"
@@ -117,6 +117,13 @@ def parse_catalog(text):
                 or number in ids or not isinstance(filename, str)
                 or not re.fullmatch(r'v1beworld-[^/\\]+_' + number + r'\.html', filename)):
             raise ValueError(f'Invalid or duplicate catalog world: {number!r}, {filename!r}')
+        english = world.get('en')
+        if not isinstance(english, dict):
+            raise ValueError(f'Missing English edition in catalog entry {number}')
+        for field in ('name', 'place'):
+            value = english.get(field)
+            if not isinstance(value, str) or not value.strip() or HAN.search(value):
+                raise ValueError(f'Expected an English {field} in catalog entry {number}')
         ids.add(number)
     return worlds
 
@@ -124,16 +131,20 @@ def parse_catalog(text):
 def prepare(directory=DOCS / 'worlds', source=None):
     catalog = directory / 'catalog-data.js'
     text = catalog.read_text(encoding='utf-8')
-    files = [world['file'] for world in parse_catalog(text)]
+    worlds = parse_catalog(text)
     changes = {}
-    for filename in files:
+    locations = {}
+    for world in worlds:
+        filename = world['file']
         path = directory / filename
         current = path.read_text(encoding='utf-8')
         page = current if source is None else (source / 'worlds' / filename).read_text(encoding='utf-8')
+        # Normalize both sides before the strict scene and translation comparison.
+        page = upgrade_language(page, world)
         original = Blocks(page)
         if source:
             # Never overwrite a different map or an edited room with an older export.
-            check_preserved(Blocks(current), original)
+            check_preserved(Blocks(upgrade_language(current, world)), original)
             if not original.data('directorData')['shots']:
                 raise ValueError(f'Missing director cameras in {filename}')
             if 'interiorIndex' in original.items and original.data('interiorIndex'):
@@ -149,6 +160,8 @@ def prepare(directory=DOCS / 'worlds', source=None):
                 if not target.exists() or content != target.read_bytes():
                     changes[target] = content
         meta = original.data('sceneMeta')
+        location = (meta['lon'], meta['lat'], meta['size'])
+        locations.setdefault(location, []).append(world)
         coords = json.dumps([meta['lon'], meta['lat']], allow_nan=False)
         item = r'("file"\s*:\s*"' + re.escape(filename) + r'",)(?:\s*"center": \[[^\]]+\],)?(?:\s*"stills": true,)?'
         stills = source or all((media / f'{number}-{k}.jpg').exists() for k in ('opening','second'))
@@ -163,14 +176,20 @@ def prepare(directory=DOCS / 'worlds', source=None):
             if Blocks(surface_tracks(page)).items != after.items:
                 raise ValueError(f'Preview integration changed embedded resources in {filename}')
             changes[path] = updated.encode('utf-8')
-    # Editorial copies own their camera hooks. Only refresh the common UI.
-    for path in (directory.parent / 'featured').glob('*.html'):
-        current = path.read_text(encoding='utf-8')
-        if HOOK not in current:
+    # Other editions (including standalone tours) own their camera hooks.
+    # Match only unambiguous footprints, without inferring places from filenames.
+    for path in directory.parent.glob('*/*.html'):
+        if path.parent == directory:
             continue
-        updated = install_viewer(current, site=True)
+        current = path.read_text(encoding='utf-8')
+        if 'id="editions"' not in current or 'id="sceneMeta"' not in current:
+            continue
+        meta = Blocks(current).data('sceneMeta')
+        matches = locations.get((meta['lon'], meta['lat'], meta['size']), [])
+        localized = upgrade_language(current, matches[0] if len(matches) == 1 else None)
+        updated = install_viewer(localized, site=True) if HOOK in current else localized
         if current != updated:
-            if Blocks(current).items != Blocks(updated).items:
+            if Blocks(localized).items != Blocks(updated).items:
                 raise ValueError(f'Viewer changed featured resources in {path.name}')
             changes[path] = updated.encode('utf-8')
     for path, updated in changes.items():
@@ -178,7 +197,7 @@ def prepare(directory=DOCS / 'worlds', source=None):
         path.write_bytes(updated)
     if text != catalog.read_text(encoding='utf-8'):
         catalog.write_text(text, encoding='utf-8')
-    print(f'{len(files)} catalog worlds, {len(changes)} files updated.')
+    print(f'{len(worlds)} catalog worlds, {len(changes)} files updated.')
 
 
 if __name__ == '__main__':

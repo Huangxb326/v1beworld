@@ -101,6 +101,30 @@ def source_url(url):
     return url if url and urlsplit(url).scheme in ('https', 'http') else ''
 
 
+# Keep accented place names. Source data can also contain Han place names
+# and production notes intended for other editions.
+HAN = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af]')
+
+
+def english_place(edition, catalog=None):
+    """Localize visible geography and the canvas label without altering citations."""
+    def clean(value):
+        return value if isinstance(value, str) and value.strip() and not HAN.search(value) else ''
+
+    catalog = catalog or {}
+    label = clean(edition.get('sceneLabel')) or 'Interactive model'
+    subject = clean(catalog.get('name'))
+    name = clean(edition.get('name'))
+    if not name or name == label:
+        name = subject or label
+    region = clean(edition.get('region')) or clean(catalog.get('place'))
+    scene = clean(edition.get('scene'))
+    if not scene or scene == label:
+        subject = subject or name
+        scene = f'{label} · {subject}' if subject != label else label
+    return {**edition, 'name': name, 'region': region, 'scene': scene}
+
+
 def editions_for(city, gallery, landscape, elevation):
     dictionary = json.loads((ASSETS / 'ui.json').read_text(encoding='utf-8'))
     states = city.get('seasons', []) + city.get('occasions', [])
@@ -132,7 +156,6 @@ def editions_for(city, gallery, landscape, elevation):
             **ui,
             'name': city['name'], 'region': city.get('region', ''),
             'description': (city.get('description') or city.get('place') or ui['placeIntro']) if original else ui['placeIntro'],
-            'scene': f"{ui['sceneLabel']} · {city['name']}",
             'climate': (city.get('seasonLabel') or ui['climate']) if original else ui['climate'],
             'record': ui['landscapeRecord' if landscape else 'streetRecord'],
             'interpret': (city.get('mapNote') or interpretation) if original else interpretation,
@@ -140,6 +163,11 @@ def editions_for(city, gallery, landscape, elevation):
             'notes': notes, 'legend': legend, 'credits': city.get('credits') or [],
             **authored,
         }
+        # Derive the default label after translated names and explicit labels are merged.
+        if code == 'en':
+            edition = english_place(edition)
+        elif not authored.get('scene'):
+            edition['scene'] = f"{ui['sceneLabel']} · {edition['name']}"
         if landscape:
             edition['credits'] = [*edition['credits'], {'label': ui['landscapeCredit'],
                                                         'url': 'https://april-zhu.com/pocketnature'}]

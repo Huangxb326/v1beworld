@@ -8511,6 +8511,15 @@ function showReferences(notes) {
 }
 
 function showEdition(code) {
+  // The parent owns the address while this player is embedded. Initial
+  // selection already matches the URL and must not create a history entry.
+  if (edition !== code && window.parent === window) {
+    const url = new URL(location.href);
+    if (url.searchParams.get('lang') !== code) {
+      url.searchParams.set('lang', code);
+      try { history.replaceState(history.state, '', url); } catch { /* Restricted file URL. */ }
+    }
+  }
   edition = code;
   const copy = L();
   document.documentElement.lang = code;

@@ -139,6 +139,8 @@ poplar).
 
 ## Gallery text
 
+The default canvas label uses the localized place name. Provide an English name and region in `locales.en` when the source uses Chinese characters. Without an English translation, the English player uses a neutral model label and omits the untranslated region. Catalog imports can fill these fields from the English catalog entry. Source records and credits keep their original spelling.
+
 Place `gallery.json` next to `city.json`. For a custom config filename such as `harbour.json`, use `harbour.gallery.json`. The builder embeds the text and all three language editions in the HTML. Older configurations can build with the shared interface and default captions.
 
 Set `locales.en`, `locales.zh-Hans` and `locales.zh-Hant`. Each edition can supply `name`, `region`, `description`, `scene` (an accessible canvas label), `climate`, `archive_intro`, `record` and `interpret`. Key `titles` by the IDs in `city.views`. Key `conditions` by season and occasion ID, with `label`, `text`, `source` and `url` for each. The `notes`, `legend` and `credits` lists use the same fields and ordering as the city configuration. Keep names of sources and reference links with their translations. Set `sourceLocale` if the underlying city configuration is written in a language other than English. The optional `palette` accepts `paper` or `sage`. An optional `opening` camera, `portraitPitch` and `season` can set an authored opening composition. The atlas fits the whole scene to the available screen by default.

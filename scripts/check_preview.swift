@@ -35,7 +35,10 @@ import WebKit
         let window=NSWindow(contentRect:size,styleMask:[.titled],backing:.buffered,defer:false)
         window.contentView=web
         window.makeKeyAndOrderFront(nil)
-        web.loadFileURL(input,allowingReadAccessTo:input.deletingLastPathComponent())
+        let folder = input.deletingLastPathComponent()
+        let catalog = input.lastPathComponent == "index.html" && folder.lastPathComponent == "worlds"
+        let page = catalog ? URL(string:"index.html?lang=en&keep=1#main",relativeTo:folder)!.absoluteURL : input
+        web.loadFileURL(page,allowingReadAccessTo:catalog ? folder.deletingLastPathComponent() : folder)
 
         func evaluate(_ script:String) async throws -> Any { try await web.evaluateJavaScript(script) as Any }
         func wait(_ label:String,_ condition:String) async throws {
@@ -61,9 +64,43 @@ import WebKit
             guard let tiff=image.tiffRepresentation,let bitmap=NSBitmapImageRep(data:tiff),let data=bitmap.representation(using:.png,properties:[:]) else {exit(2)}
             try data.write(to:work.appendingPathComponent(name+".png"))
         }
+        func checkLanguage(film: Bool) async throws {
+            let ok = try await evaluate("""
+                (() => {
+                  const $ = id => document.getElementById(id);
+                  const url = new URL(location.href), length = history.length;
+                  const links = [...document.querySelectorAll('.catalog-entry')];
+                  const locales = ['zh-Hans', 'zh-Hant', 'en'];
+                  if (\(catalog)) locales.push('zh-Hans');
+                  for (const code of locales) {
+                    if (\(film)) $('filmLang').click();
+                    else {
+                      $('languageSelect').click();
+                      $('languageOptions').querySelector('[data-locale="' + code + '"]').click();
+                    }
+                    url.searchParams.set('lang',code);
+                    if (document.documentElement.lang !== code || location.href !== url.href || history.length !== length) return false;
+                    if (links.some(a => new URL(a.href).searchParams.get('lang') !== code)) return false;
+                  }
+                  return true;
+                })()
+                """)
+            guard ok as? Bool == true else { print("Language change did not update the address"); exit(2) }
+        }
+        if catalog {
+            let ready = "document.querySelectorAll('.catalog-entry').length > 0 && !document.getElementById('catalog-filters').hidden"
+            try await wait("English catalog", ready + " && document.documentElement.lang==='en'")
+            try await checkLanguage(film: false)
+            _ = try await evaluate("window.beforeReload=true; location.reload(); true")
+            try await wait("catalog language after reload", "!window.beforeReload && " + ready +
+                " && document.documentElement.lang==='zh-Hans' && location.search==='?lang=zh-Hans&keep=1' && location.hash==='#main'")
+            print("Verified catalog language, links and reload")
+            return
+        }
         try await wait("local file render", "typeof shown==='number' && shown>0 && document.getElementById('loading').hidden")
         guard try await evaluate("location.protocol === 'file:'") as? Bool == true else { exit(2) }
         if try await evaluate("typeof cinema!=='undefined' && !!cinema?.active") as? Bool == true {
+            try await checkLanguage(film: true)
             _ = try await evaluate("window.beforeAtlas=shown;$('filmAtlas').click();true")
             try await wait("return to atlas", "!cinema.active && shown>window.beforeAtlas")
         }
@@ -125,6 +162,7 @@ import WebKit
             _ = try await evaluate("window.testSeq=shown;$('cross').click();$('atlasOpen').click();true")
             try await wait("field guide", "shown>testSeq && !harbour.immersive && !firstPerson && view==='iso'")
         }
+        try await checkLanguage(film: false)
         let street = try await evaluate("!document.getElementById('nature')") as? Bool == true
         let hasRooms = try await evaluate("interiorEntries.length > 0") as? Bool == true
         let hasStyles = try await evaluate("Boolean($('realisticOverview')) && !CITY.overviewOnly") as? Bool == true
@@ -154,7 +192,8 @@ import WebKit
                 try{
                   canvas.setPointerCapture=()=>{};
                   const [mx,my]=drag('mouse',7001),[tx,ty]=drag('touch',7002);
-                  if(!near(mx,8.1)||!near(my,3.78)||!near(tx,6.75)||!near(ty,3.15))throw Error('Indoor drag gain changed');
+                  // A 50 px swipe at the desktop test width uses the minimum touch gain of 0.18°/px.
+                  if(!near(mx,8.1)||!near(my,3.78)||!near(tx,9)||!near(ty,3.15))throw Error('Indoor drag gain changed');
                   const click=()=>canvas.dispatchEvent(new PointerEvent('click',{pointerType:'mouse',detail:1,bubbles:true}));
                   click();
                   if(testLockRequests)throw Error('Drag requested mouse lock');
@@ -310,7 +349,10 @@ import WebKit
                 for index in 0..<count {
                     _ = try await evaluate("""
                       window.testPhoto=JSON.parse(($('roomTourData')||$('roomGalleryData')).textContent)[\(index)];
-                      window.testSeq=shown;window.testLockRequests=0; $('roomCards').children[\(index)].click();true
+                      window.testSeq=shown;window.testLockRequests=0; $('roomCards').children[\(index)].click();
+                      // In the current viewer, the style switch lives in the adjustment panel.
+                      if ($('adjustment').contains($('renderStyle')) && $('adjustment').hidden) $('adjust').click();
+                      true
                       """)
                     try await wait("room photo \(index + 1) in \(style)", """
                       shown>window.testSeq && firstPerson && !transitionPending && $('loading').hidden &&
@@ -334,7 +376,7 @@ import WebKit
                               """)
                         }
                     }
-                    _ = try await evaluate("window.testSeq=shown; indoorButton.click();true")
+                    _ = try await evaluate("window.testSeq=shown; if (!$('adjustment').hidden) $('adjust').click(); indoorButton.click();true")
                     try await wait("return to room photos", "shown>window.testSeq && !visit && !transitionPending && !$('roomGallery').hidden")
                 }
                 print("Verified \(count) photographs, room IDs and matching entry poses in \(style)")

@@ -17,6 +17,7 @@ from tempfile import TemporaryDirectory
 
 from shapely.geometry import Point, Polygon
 
+from gallery import HAN
 from homepage.catalog import parse_catalog
 from room_space import visit_layout
 
@@ -149,6 +150,10 @@ def verify(path, size, mode):
     if (city.get('brand') != 'v1beworld' or set(editions) != {'en', 'zh-Hans', 'zh-Hant'}
             or not projection or 'id="languageSelect"' not in html):
         raise ValueError('expected the VibeWorld gallery and its three language editions')
+    for key in ('name', 'region', 'scene'):
+        value = editions['en'].get(key)
+        if not isinstance(value, str) or not value.strip() or HAN.search(value):
+            raise ValueError(f'Invalid English gallery field: {key}')
     if meta['size'] != size or landscape != (mode == '景观'):
         raise ValueError(f'expected {size} m in {mode} mode')
     elevation = city['groundElevation']
@@ -184,6 +189,8 @@ def check_webkit(pages, out):
         checker = work / 'check-preview'
         subprocess.run(['xcrun', 'swiftc', '-parse-as-library', '-module-cache-path', work / 'swift-cache',
                         ROOT / 'scripts' / 'check_preview.swift', '-o', checker], check=True, env=env)
+        if pages and pages[0].parent == WORLDS:
+            pages = [WORLDS / 'index.html', *pages]
         for path in pages:
             print(f'WebKit {path.name}', flush=True)
             with TemporaryDirectory(prefix='scene-', dir=work) as shots:
