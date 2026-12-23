@@ -18,7 +18,7 @@
   const heightAt = ground?.terrain && typeof cityTerrainHeight === 'function' && cityTerrainHeight(ground.terrain);
   const walkingHeight = heightAt && typeof cityWalkingHeight === 'function' && cityWalkingHeight(heightAt, ground.bridgeDecks);
   let index = 0, expanded = false, visible = true, animate = !smallerMotion, ready = false;
-  let sent, entering, tint, staged = false, reveal, tintKey;
+  let sent, entering, tint, staged = false, tintKey;
   const inlineAtlas = document.documentElement.dataset.viewer === 'ready';
   const atlasSlot = document.createComment('gallery stage');
   let inAtlas = false;
@@ -91,7 +91,6 @@
     setView(frames[index] || 'free', null);
     goal = compose();
     staged = true;
-    reveal = null;
     generation++;
     if (instant) camera = { ...goal };
     redraw();
@@ -120,7 +119,6 @@
     }
   }
   function walk() {
-    reveal = null;
     if (!canWalk()) return;
     if (walkMode.player) leaveWalk();
     else {
@@ -136,7 +134,6 @@
     }
   }
   function room(next = false) {
-    reveal = null;
     if (visit && !next) { leaveBuilding(); return; }
     if (!next && nearbyEntrance && walkMode?.player) { enterBuilding(nearbyEntrance); return; }
     const position = rooms.findIndex(t => t.room.id === visit?.layout.id);
@@ -209,7 +206,6 @@
   // lose the current step, look direction, room route and any free camera edits.
   function showAtlas(on) {
     if (!inlineAtlas || !expanded || on === inAtlas) return;
-    reveal = null;
     releaseMouseLook();
     const body = document.body, plan = $('planToggle');
     if (!on && cinema?.active) cinema.leave();
@@ -261,36 +257,19 @@
     if (i >= 0) index = i;
     update(true);
   });
-  // Glide only once, using the director's protected focal points. Manual
-  // camera input always takes over immediately and reduced motion stays still.
-  function advanceReveal(now) {
-    if (!reveal || walkMode?.player || !visible || !animate) return;
-    if (!reveal.base) {
-      reveal.start = now;
-      reveal.base = staged ? compose() : {...goal};
-    }
-    const t = Math.min(1, (now - reveal.start) / 1850);
-    const shot = director[index];
-    const target = cameraMove(reveal.base, shot?.move ? shot : null, W, H, .46 + .46 * t);
-    goal = target;
-    if (t === 1) reveal = null;
-  }
-  function open(on, enter) {
+  function open(on, initialView) {
     if (on === expanded) return;
     expanded = on;
     document.body.classList.toggle('expanded', on);
     if (on) {
       entering = { camera: { ...(walkReturn?.camera || goal) }, index, staged };
       tintKey = null;
-      if (enter) {
-        if (canWalk()) walk();
-        if (!walkMode?.player && !smallerMotion && staged && frames[index] !== 'bird' &&
-            typeof cameraMove === 'function') reveal = {};
-      }
+      // Enter world requests the gallery overview. Room visits and history
+      // navigation expand the same player without changing its live camera.
+      if (initialView === 'iso') shot(frames.lastIndexOf('iso'), smallerMotion);
       animate = !smallerMotion;
       canvas.focus({ preventScroll: true });
     } else {
-      reveal = null;
       leaveWalk();
       shot(entering.index, true);
       staged = entering.staged;
@@ -306,7 +285,6 @@
     if (event.source !== parent || (local ? !['null', 'file://'].includes(event.origin) : event.origin !== origin)) return;
     const data = event.data;
     if (data?.type !== 'v1beworld-preview') return;
-    if (['in','out','play','weather','style'].includes(data.action)) reveal = null;
     switch (data.action) {
       case 'atlas': return showAtlas(data.on);
       case 'language':
@@ -317,7 +295,7 @@
         setPlay(animate && visible);
         break;
       case 'scroll': document.body.classList.toggle('scrollable', !!data.lock); break;
-      case 'expand': open(!!data.on, data.enter); break;
+      case 'expand': open(!!data.on, data.view); break;
       case 'photo': return photograph(data.index);
       case 'shot':
         if (!walkMode?.player && Number.isInteger(data.index) && data.index >= 0 && data.index < frames.length) {
@@ -367,7 +345,6 @@
   for (const name of ['pointerdown','wheel','keydown']) {
     canvas.addEventListener(name, e => {
       if (name === 'wheel' && !expanded && !e.ctrlKey && !e.metaKey) return;
-      reveal = null;
       if (!walkMode?.player) staged = false;
     }, {capture:true, passive:true});
   }
@@ -415,14 +392,12 @@
     shot(0, true);
     new ResizeObserver(() => {
       if (inAtlas || !staged || walkMode?.player || !W || !H) return;
-      if (reveal) reveal = {};
       goal = compose();
       camera = { ...goal };
       redraw();
     }).observe(stage);
     let painted = shown;
-    function follow(now) {
-      advanceReveal(now);
+    function follow() {
       if ($('loading').dataset.messageKey === 'renderError') {
         send('v1beworld-preview-error');
         return;

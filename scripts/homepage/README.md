@@ -4,7 +4,7 @@ Open [the homepage](../../docs/index.html) directly or serve the complete `docs/
 
 The horizontal reel, searchable atlas and small globe use `docs/worlds/catalog-data.js`. The selected player stays visible until the next scene paints. Rapid selections coalesce into one load. Use the arrows, swipe, or focus the reel and use the left and right keys. Changing the globe candidate takes effect when you confirm.
 
-Open the numbered shot label to choose a director camera, overview or bird's-eye view. The viewer uses the export's crop and focus data when available. Other exports use their presets and a terrain-aware camera. Select **Enter world** for a first-person walk on mapped paths or an orbit view elsewhere.
+Open the numbered shot label to choose a director camera, overview or bird's-eye view. The viewer uses the export's crop and focus data when available. Other exports use their presets and a terrain-aware camera. **Enter world** opens **Overview** for every scene. Drag to rotate or zoom to explore. When a walkable surface is available, select **Walk** to enter first person. Returning home restores the preview shot.
 
 **Full atlas** opens the current scene in place. The camera, walk, room route and weather stay live while the horizontal strip switches between views and interiors. Use the back arrow or browser Back to resume exploring. The address also opens as a standalone gallery over HTTP. A new visit can recover the selected director shot, named view, season and room. Exact player position and heading stay in memory for the live visit. The film link opens the standalone cinema.
 

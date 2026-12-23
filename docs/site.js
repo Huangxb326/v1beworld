@@ -5,6 +5,7 @@
   const feature = $('feature'), hud = feature.querySelector('.world-hud');
   const tools = feature.querySelector('.scene-tools');
   const enter = $('enter'), touch = $('touch'), picker = $('picker');
+  const entryView = 'iso';
   const byAction = action => feature.querySelector('[data-action="' + action + '"]');
   const prompt = $('prompt'), draft = $('prompt-text'), copyStatus = $('copy-status');
   const catalog = CATALOG_WORLDS;
@@ -130,7 +131,7 @@
     $('globe').hidden = !current.center;
     globe.badge(current);
   }
-  function urlFor(world, embed) {
+  function urlFor(world, embed, pose = state) {
     const url = new URL('worlds/' + world.file, siteBase);
     url.searchParams.set('v', revision);
     url.searchParams.set('lang', inAtlas && state.locale ? state.locale : language.code);
@@ -138,10 +139,10 @@
     else {
       url.searchParams.delete('embed');
       url.searchParams.set('atlas', '1');
-      if (state.view) url.searchParams.set('view', state.view);
-      if (state.directed) url.searchParams.set('shot',state.index + 1);
+      if (pose.view) url.searchParams.set('view', pose.view);
+      if (pose.directed) url.searchParams.set('shot',pose.index + 1);
       if (state.season) url.searchParams.set('season', state.season);
-      if (state.room) url.searchParams.set('room', state.room);
+      if (pose.room) url.searchParams.set('room', pose.room);
       if (state.illustrated) url.searchParams.set('style','art');
       if (state.playing === false) url.searchParams.set('paused','1');
     }
@@ -195,8 +196,13 @@
     node.textContent = feedback || words()[mode];
     hintTimer = setTimeout(() => { node.hidden = true; }, 3800);
   }
+  function cameraHint(walking) {
+    const small = coarse.matches || innerWidth <= 760;
+    hint(walking ? (small ? 'padHint' : 'walkHint') : (small ? 'pinchHint' : 'orbitHint'));
+  }
   function controls() {
-    enter.href = $('open-world').href = urlFor(current, false);
+    enter.href = urlFor(current, false, {view: entryView});
+    $('open-world').href = urlFor(current, false);
     scene.inert = !ready;
     hud.hidden = !expanded || inAtlas;
     tools.hidden = inAtlas || !ready || !state.shots;
@@ -212,7 +218,7 @@
     $('world-name').textContent = state.roomName || place;
     $('world-mode').textContent = state.room
       ? (state.roomIndex ? state.roomIndex + ' / ' + state.roomCount : place)
-      : street ? words().walk : words().orbitMode;
+      : street ? words().walk : state.view === 'iso' ? state.name : words().orbitMode;
     $('film').hidden = !state.film;
     $('film').title = words().playFilm;
     if (state.film) {
@@ -302,7 +308,7 @@
     const n = board.childElementCount;
     board.children[(+e.target.dataset.index + (e.key === 'ArrowRight' ? 1 : -1) + n) % n].focus();
   };
-  function enlarge(on, walk = false) {
+  function enlarge(on, view) {
     closeBoard();
     if (on === expanded) return;
     const rect = feature.getBoundingClientRect();
@@ -332,12 +338,11 @@
     }
     interactive = false;
     syncTouch();
-    send('expand', {on, enter:walk});
+    send('expand', {on, view});
     visibility();
     if (on) {
       $('leave').focus({preventScroll:true});
-      const small = coarse.matches || innerWidth <= 760;
-      hint(state.canWalk && walk ? (small ? 'padHint' : 'walkHint') : (small ? 'pinchHint' : 'orbitHint'));
+      cameraHint(false);
     } else restoreFocus();
   }
   function restoreFocus() {
@@ -383,13 +388,15 @@
       retiring.className = 'retiring';
       retiring.setAttribute('aria-hidden', 'true');
     }
+    // A click can arrive before the first animation frame mounts this world.
+    if (world !== current) waitingToEnter = false;
     current = world;
-    ready = failed = interactive = waitingToEnter = false;
+    ready = failed = interactive = false;
     state = {};
     feature.style.removeProperty('--hue');
     closeBoard();
     board.replaceChildren();
-    notice();
+    notice(waitingToEnter ? 'previewLoading' : undefined);
     feature.classList.remove('ready');
     poster.classList.toggle('has-cover', !!world.stills);
     poster.querySelector('img').src = world.stills ? still(world) : image(world);
@@ -440,7 +447,7 @@
       visibility();
       if (waitingToEnter) {
         waitingToEnter = false;
-        enlarge(true, true);
+        enlarge(true, entryView);
       }
     } else if (data?.type === 'v1beworld-preview-resume' && inAtlas) {
       return resume();
@@ -451,6 +458,7 @@
         if (!local && history.state?.vwAtlas && location.href !== url) history.replaceState(history.state,'',url);
         return;
       }
+      if (expanded && !state.walking && data.walking && !data.room) cameraHint(true);
       if (expanded && !state.room && data.room) hint('roomHint');
       if (expanded && state.room && !data.room) hint(null);
       if (expanded && data.weather && state.weather && data.weather !== state.weather) hint(null,data.weather);
@@ -515,7 +523,7 @@
       notice('previewLoading');
       return;
     }
-    enlarge(true, true);
+    enlarge(true, entryView);
   });
   touch.onclick = () => { interactive = !interactive; syncTouch(); };
   coarse.addEventListener('change', () => { interactive = false; syncTouch(); });

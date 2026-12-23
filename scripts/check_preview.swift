@@ -129,6 +129,42 @@ import WebKit
                 """)
             guard ok as? Bool == true else { print("Globe fallback or theme recovery failed"); exit(2) }
             print("Verified homepage preview and both globes with a late theme color")
+            _ = try await evaluate("""
+                window.homeShot = document.getElementById('shot-index').textContent;
+                window.walkButton = document.querySelector('[data-action="walk"]');
+                window.feature = document.getElementById('feature');
+                document.getElementById('enter').click();
+                true
+                """)
+            try await wait("overview entry", """
+                feature.classList.contains('expanded') && !feature.classList.contains('walking') &&
+                document.getElementById('world-mode').textContent === '全景' &&
+                ['enter','open-world'].every(id => {
+                  const q = new URL(document.getElementById(id).href).searchParams;
+                  return q.get('view') === 'iso' && !q.has('shot') && !q.has('room');
+                })
+                """)
+            if try await evaluate("!walkButton.hidden") as? Bool == true {
+                _ = try await evaluate("walkButton.click(); true")
+                try await wait("manual walk", "feature.classList.contains('walking')")
+                _ = try await evaluate("walkButton.click(); true")
+                try await wait("return to overview", "!feature.classList.contains('walking') && document.getElementById('world-mode').textContent === '全景'")
+            }
+            _ = try await evaluate("document.getElementById('leave').click(); true")
+            try await wait("restore home shot", "!feature.classList.contains('expanded') && document.getElementById('shot-index').textContent === homeShot")
+            web.configuration.userContentController.addUserScript(WKUserScript(source: """
+                document.addEventListener('DOMContentLoaded', () => {
+                  window.earlyEntry = !document.getElementById('feature').classList.contains('ready');
+                  document.getElementById('enter').click();
+                });
+                """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            web.loadFileURL(page, allowingReadAccessTo: folder)
+            try await wait("overview entry while loading", """
+                window.earlyEntry && document.getElementById('feature').classList.contains('expanded') &&
+                !document.getElementById('feature').classList.contains('walking') &&
+                new URL(document.getElementById('open-world').href).searchParams.get('view') === 'iso'
+                """)
+            print("Verified immediate and queued overview entry, optional walk and return to the home shot")
             return
         }
         if catalog {
