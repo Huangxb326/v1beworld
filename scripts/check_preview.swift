@@ -30,12 +30,32 @@ import WebKit
             addEventListener('error',e=>testErrors.push(e.message));
             addEventListener('unhandledrejection',e=>testErrors.push(String(e.reason)));
             """,injectionTime:.atDocumentStart,forMainFrameOnly:true))
+        let folder = input.deletingLastPathComponent()
+        let homepage = input.lastPathComponent == "index.html" && folder.lastPathComponent == "docs"
+        if homepage {
+            if #available(macOS 14.0, *) { config.preferences.inactiveSchedulingPolicy = .none }
+            // In a hidden test window WebKit can suspend both the homepage
+            // and the embedded player's animation frames.
+            config.userContentController.addUserScript(WKUserScript(source: """
+                if (document.visibilityState === 'hidden') {
+                  Object.defineProperty(document, 'hidden', {value:false, configurable:true});
+                  window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 16);
+                  window.cancelAnimationFrame = id => clearTimeout(id);
+                }
+                """,injectionTime:.atDocumentStart,forMainFrameOnly:false))
+            // Exercise startup before the globe has a usable theme color.
+            config.userContentController.addUserScript(WKUserScript(source: """
+                document.addEventListener('readystatechange', () => {
+                  if (document.readyState === 'interactive')
+                    document.documentElement.style.setProperty('--peach','invalid-color','important');
+                });
+                """,injectionTime:.atDocumentStart,forMainFrameOnly:true))
+        }
         let size=NSRect(x:0,y:0,width:1440,height:920)
         let web=WKWebView(frame:size,configuration:config)
         let window=NSWindow(contentRect:size,styleMask:[.titled],backing:.buffered,defer:false)
         window.contentView=web
         window.makeKeyAndOrderFront(nil)
-        let folder = input.deletingLastPathComponent()
         let catalog = input.lastPathComponent == "index.html" && folder.lastPathComponent == "worlds"
         let page = catalog ? URL(string:"index.html?lang=en&keep=1#main",relativeTo:folder)!.absoluteURL : input
         web.loadFileURL(page,allowingReadAccessTo:catalog ? folder.deletingLastPathComponent() : folder)
@@ -86,6 +106,30 @@ import WebKit
                 })()
                 """)
             guard ok as? Bool == true else { print("Language change did not update the address"); exit(2) }
+        }
+        if homepage {
+            try await wait("homepage preview with invalid theme color",
+                           "document.querySelector('#feature')?.classList.contains('ready')")
+            let ok = try await evaluate("""
+                (() => {
+                  const root = document.documentElement;
+                  const badge = document.querySelector('#globe canvas');
+                  const snapshot = () => badge.toDataURL();
+                  if (getComputedStyle(root).getPropertyValue('--peach').trim() !== 'invalid-color') return false;
+                  const fallback = snapshot();
+                  document.getElementById('globe').click();
+                  const map = document.getElementById('planet');
+                  if (!map.getContext('2d').getImageData(0,0,map.width,map.height).data.some(x => x)) return false;
+                  document.getElementById('picker').close();
+                  root.style.setProperty('--peach','#3589be','important');
+                  document.getElementById('languageSelect').click();
+                  document.querySelector('#languageOptions [data-locale="zh-Hans"]').click();
+                  return snapshot() !== fallback && !testErrors.length;
+                })()
+                """)
+            guard ok as? Bool == true else { print("Globe fallback or theme recovery failed"); exit(2) }
+            print("Verified homepage preview and both globes with a late theme color")
+            return
         }
         if catalog {
             let ready = "document.querySelectorAll('.catalog-entry').length > 0 && !document.getElementById('catalog-filters').hidden"

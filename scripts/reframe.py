@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import re
 
-from gallery import ASSETS, assemble_gallery, english_place, json_block, write_gallery
+from gallery import ASSETS, assemble_gallery, english_edition, json_block, write_gallery
 
 
 class Blocks(HTMLParser):
@@ -63,9 +63,11 @@ def upgrade_language(page, entry=None):
         raise ValueError('Expected one language dictionary')
     start = page.index(tag)
     end = page.index('</script>', start)
-    editions = json.loads(page[start + len(tag):end])
+    blocks = Blocks(page)
+    editions = blocks.data('editions')
+    city = blocks.data('cityData') if 'cityData' in blocks.items else {}
     before = editions['en']
-    after = english_place(before, (entry or {}).get('en'))
+    after = english_edition(before, city, (entry or {}).get('en'))
     if before != after:
         editions['en'] = after
         page = page[:start] + json_block('editions', editions).rstrip() + page[end + len('</script>'):]
@@ -178,7 +180,7 @@ def reframe(path, start='cinema'):
     # A full rebuild replaces the player. Only read the old dictionary, so
     # older templates need not have the current menu or initial HTML labels.
     editions = blocks.data('editions')
-    english = english_place(editions['en'])
+    english = english_edition(editions['en'], city)
     if english != editions['en']:
         editions['en'] = english
         blocks.items['editions'] = [json.dumps(editions, ensure_ascii=False)]

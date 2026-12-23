@@ -68,6 +68,47 @@ class HomepageTest(unittest.TestCase):
         self.assertEqual((fallback["name"], fallback["region"], fallback["scene"]),
                          ("Interactive model", "", "Interactive model"))
 
+    def test_condition_citations_keep_translations_and_links(self):
+        url = "https://example.org/forecast"
+        city = {"name": "Bay", "seasons": [{"id": "wind", "label": "Wind",
+                "note": {"source": "气象局", "url": url}}],
+                "occasions": [{"id": "tide", "label": "Tide",
+                "note": {"source": "Port Authority", "url": url}}]}
+        locales = {"en": {"conditions": {"tide": {"source": "Port 港口"}}},
+                   "zh-Hans": {"conditions": {"wind": {"source": "气象局"}}}}
+        editions = editions_for(city, {"locales": locales}, False, {})
+        for note in editions["en"]["conditions"].values():
+            self.assertEqual((note["source"], note["url"]), ("Source", url))
+        self.assertEqual(editions["zh-Hans"]["conditions"]["wind"]["source"], "气象局")
+        self.assertEqual(city["seasons"][0]["note"]["source"], "气象局")
+        self.assertEqual(locales["en"]["conditions"]["tide"]["source"], "Port 港口")
+
+        # A legacy partial translation inherits its source from cityData.
+        notes = editions["en"]["conditions"]
+        del notes["wind"]["source"]
+        notes["tide"]["source"] = "Port Authority"
+        old = (json_block("cityData", city) + json_block("editions", editions)
+               + '<script>' + (ASSETS / "edition.js").read_text(encoding="utf-8") + '</script>')
+        page = upgrade_language(old)
+        imported = Blocks(page)
+        self.assertEqual(imported.data("cityData"), city)
+        result = imported.data("editions")["en"]["conditions"]
+        self.assertEqual(result["wind"], {**notes["wind"], "source": "Source"})
+        self.assertEqual(result["tide"], notes["tide"])
+        self.assertEqual(upgrade_language(page), page)
+
+    def test_published_condition_links_use_english_labels(self):
+        for path in DOCS.glob("*/*.html"):
+            blocks = Blocks(path.read_text(encoding="utf-8"))
+            if "editions" not in blocks.items:
+                continue
+            city = blocks.data("cityData")
+            conditions = blocks.data("editions")["en"]["conditions"]
+            for state in city.get("seasons", []) + city.get("occasions", []):
+                note = {**(state.get("note") or {}), **conditions.get(state["id"], {})}
+                if note.get("url") and note.get("source"):
+                    self.assertNotRegex(note["source"], HAN, f"{path.name} / {state['id']}")
+
     def test_import_localizes_legacy_labels_once_without_changing_other_editions(self):
         editions = {"en": {"name": "Harbour", "region": "港区", "scene": "Model · 港口"},
                     "zh-Hans": {"name": "港口"}, "zh-Hant": {"name": "海港"}}

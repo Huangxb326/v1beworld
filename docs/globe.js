@@ -39,7 +39,8 @@ function createWorldGlobe(all, smallCanvas, globe, onSelect) {
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     const ctx=canvas.getContext("2d");ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);return ctx
   }
-  function earth(canvas,lon,lat,index,small,accent){
+  const defaultAccent = '#f5a66f';
+  function earth(canvas,lon,lat,index,small){
     const d=Math.round(canvas.clientWidth*rate());
     if(d<3)return [];
     const ctx=fitCanvas(canvas,d,d),r=small?42:44.7;
@@ -54,7 +55,17 @@ function createWorldGlobe(all, smallCanvas, globe, onSelect) {
       if(edge){ctx.strokeStyle=edge;ctx.lineWidth=ink;ctx.stroke()}
     }
     const shine=ctx.createRadialGradient(-17,-22,0,0,0,53);
-    shine.addColorStop(0,"#fff6d9");shine.addColorStop(.68,"#ffdda8");shine.addColorStop(1,accent);
+    shine.addColorStop(0,"#fff6d9");shine.addColorStop(.68,"#ffdda8");
+    // Styles can arrive after the first paint. Let Canvas validate the
+    // current theme color without interrupting the scene preview.
+    let accent = getComputedStyle(document.documentElement).getPropertyValue('--peach').trim() || defaultAccent;
+    try {
+      shine.addColorStop(1,accent);
+    } catch (error) {
+      if (error.name !== 'SyntaxError') throw error;
+      accent = defaultAccent;
+      shine.addColorStop(1,accent);
+    }
     dot(0,0,r,shine,"#3b302b",small?3:1.2);
     ctx.save();
     ctx.clip();continents(ctx,d,a,lon,r);ctx.beginPath();
@@ -90,11 +101,10 @@ function createWorldGlobe(all, smallCanvas, globe, onSelect) {
     }
     return pts
   }
-  const accent = getComputedStyle(document.documentElement).getPropertyValue('--peach').trim();
   let selected, candidate, lon, lat, pins = [], drag, pending;
   function draw() {
     pending = 0;
-    if (globe.clientWidth && candidate) pins = earth(globe, lon, lat, all.indexOf(candidate), false, accent);
+    if (globe.clientWidth && candidate) pins = earth(globe, lon, lat, all.indexOf(candidate), false);
   }
   function locate(world, center = true) {
     candidate = world;
@@ -108,7 +118,7 @@ function createWorldGlobe(all, smallCanvas, globe, onSelect) {
   function badge(world) {
     selected = world;
     if (!world?.center) return;
-    earth(smallCanvas, world.center[0] - 18, world.center[1] - 8, all.indexOf(world), true, accent);
+    earth(smallCanvas, world.center[0] - 18, world.center[1] - 8, all.indexOf(world), true);
   }
   new ResizeObserver(() => badge(selected)).observe(smallCanvas);
   new ResizeObserver(draw).observe(globe);

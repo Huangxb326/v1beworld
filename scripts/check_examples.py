@@ -190,7 +190,7 @@ def check_webkit(pages, out):
         subprocess.run(['xcrun', 'swiftc', '-parse-as-library', '-module-cache-path', work / 'swift-cache',
                         ROOT / 'scripts' / 'check_preview.swift', '-o', checker], check=True, env=env)
         if pages and pages[0].parent == WORLDS:
-            pages = [WORLDS / 'index.html', *pages]
+            pages = [WORLDS.parent / 'index.html', WORLDS / 'index.html', *pages]
         for path in pages:
             print(f'WebKit {path.name}', flush=True)
             with TemporaryDirectory(prefix='scene-', dir=work) as shots:

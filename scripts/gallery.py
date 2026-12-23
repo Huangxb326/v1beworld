@@ -125,6 +125,28 @@ def english_place(edition, catalog=None):
     return {**edition, 'name': name, 'region': region, 'scene': scene}
 
 
+def english_edition(edition, city, catalog=None):
+    """Prepare the English display text without editing the source records."""
+    result = english_place(edition, catalog)
+    # Match conditionCopy in the player. A partial translation can inherit
+    # the source name from the original season or special event.
+    states = city.get('seasons', []) + city.get('occasions', [])
+    sources = {state['id']: (state.get('note') or {}).get('source') for state in states}
+    conditions = dict(edition.get('conditions', {}))
+    for key, note in conditions.items():
+        if 'source' in note:
+            sources[key] = note['source']
+    label = edition.get('sourceLabel')
+    if not isinstance(label, str) or not label.strip() or HAN.search(label):
+        label = 'Source'
+    for key, source in sources.items():
+        if isinstance(source, str) and HAN.search(source):
+            conditions[key] = {**conditions.get(key, {}), 'source': label}
+    if conditions:
+        result['conditions'] = conditions
+    return result
+
+
 def editions_for(city, gallery, landscape, elevation):
     dictionary = json.loads((ASSETS / 'ui.json').read_text(encoding='utf-8'))
     states = city.get('seasons', []) + city.get('occasions', [])
@@ -163,17 +185,17 @@ def editions_for(city, gallery, landscape, elevation):
             'notes': notes, 'legend': legend, 'credits': city.get('credits') or [],
             **authored,
         }
-        # Derive the default label after translated names and explicit labels are merged.
+        translations = authored.get('conditions', {})
+        edition['conditions'] = {key: {**note, **translations.get(key, {})} for key, note in conditions.items()}
+        # Apply display fallbacks only after merging authored translations.
         if code == 'en':
-            edition = english_place(edition)
+            edition = english_edition(edition, city)
         elif not authored.get('scene'):
             edition['scene'] = f"{ui['sceneLabel']} · {edition['name']}"
         if landscape:
             edition['credits'] = [*edition['credits'], {'label': ui['landscapeCredit'],
                                                         'url': 'https://april-zhu.com/pocketnature'}]
         edition['titles'] = {**titles, **authored.get('titles', {})}
-        translations = authored.get('conditions', {})
-        edition['conditions'] = {key: {**note, **translations.get(key, {})} for key, note in conditions.items()}
         if city.get('terrainUnavailable'):
             edition['record'] += ' ' + ui['terrainUnavailable']
         if elevation and 'base' in elevation and 'top' in elevation:
