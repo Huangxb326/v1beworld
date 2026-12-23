@@ -95,7 +95,6 @@ const entries = CATALOG_WORLDS.map((world) => {
 
   const link = document.createElement('a');
   link.className = 'catalog-entry';
-  link.href = world.file;
   link.setAttribute('aria-labelledby', 'world-title-' + world.id);
 
   const image = document.createElement('img');
@@ -123,7 +122,7 @@ const entries = CATALOG_WORLDS.map((world) => {
     const { name, place } = world[code];
     return [name, place];
   })];
-  return { world, row, metadata, title, description, search: searchKey(names.join(' ')) };
+  return { world, row, link, metadata, title, description, search: searchKey(names.join(' ')) };
 });
 
 worldList.append(...entries.map((entry) => entry.row));
@@ -145,7 +144,8 @@ function updateResults(words) {
 }
 
 function applyCatalogLanguage(code, words) {
-  for (const { world, metadata, title, description } of entries) {
+  for (const { world, link, metadata, title, description } of entries) {
+    link.href = world.file + '?lang=' + code;
     const localized = world[code];
     metadata.textContent = world.id + ' · ' + localized.place + ' · ' + world.size + ' × ' + world.size + ' ' + words.metre;
     title.textContent = localized.name;

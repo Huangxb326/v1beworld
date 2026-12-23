@@ -377,7 +377,7 @@ harbour = (() => {
   for(const event of ['pointerdown','wheel','keydown'])window.addEventListener(event,cancelOnInput,true);
   document.querySelector('.masthead-actions').prepend($('atlasClose'));
   const lang=params.get('lang');
-  showEdition(Object.hasOwn(copy,lang)?lang:'zh-Hans');
+  showEdition(Object.hasOwn(copy,lang)?lang:'en');
   const controller={
     get immersive(){return !ui.hidden;},
     get skyOpen(){return this.immersive&&skyOpen();},

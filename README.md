@@ -2,8 +2,8 @@
 
 Generate a real street, harbour, neighbourhood or landscape as a single interactive HTML page. VibeWorld uses
 OpenStreetMap for the place, elevation for the ground, and local research for architecture, nature and seasons.
-Open the file offline to watch a short film, explore the map or walk through a building. The interface supports
-English, Simplified Chinese and Traditional Chinese.
+Open the file offline to watch a short film, explore the map or walk through a building. VibeWorld opens in
+English by default. Use the language menu to switch to Simplified or Traditional Chinese.
 
 [Explore 100 worlds](https://huangxb326.github.io/v1beworld/) · [Browse the atlas](https://huangxb326.github.io/v1beworld/worlds/) · [Read the skill](SKILL.md)
 
@@ -58,9 +58,9 @@ Generating a new world with the skill requires only the installation files liste
 
 ### Tai O after dark
 
-Open the [standalone Tai O scene](docs/tai-o/index.html) locally and choose **沿河导览** to follow the
-walk from Sun Ki Bridge into a stilt house. Enable sound with the speaker button. The wand previews
-weather and lighting commands locally. **图鉴** opens the three-language atlas and its room gallery.
+In the [standalone Tai O scene](docs/tai-o/index.html), select **Guided walk** to follow the route from
+Sun Ki Bridge into a stilt house. Use the speaker button to hear the harbour sounds and the wand to
+preview weather and lighting changes. Select **Atlas** to explore the map and room gallery.
 
 The [original daytime scene](docs/worlds/v1beworld-tai-o-sun-ki-bridge_004.html) is also available in the atlas.
 

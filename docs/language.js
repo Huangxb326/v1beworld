@@ -75,9 +75,7 @@ function installLanguageMenu(translations, defaultStrings, onChange) {
 
   const requested = new URLSearchParams(location.search).get('lang');
   if (Object.hasOwn(editions, requested)) showEdition(requested);
-  else if (!restoreLanguage() && /^zh\b/i.test(navigator.language)) {
-    showEdition(/Hant|-(TW|HK|MO)\b/i.test(navigator.language) ? 'zh-Hant' : 'zh-Hans');
-  }
+  else restoreLanguage();
   window.addEventListener('pageshow', (event) => {
     if (event.persisted && restoreLanguage()) onChange(edition, editions[edition]);
   });
