@@ -69,9 +69,10 @@ const pedShadow = (x, y, z) => { const [X, Y] = P(x, y, z), rx = .34*CAM_K, ry =
 function pedestrian(pd_, t){
   const L = [], pst = (a, b, r, col) => L.push({ a, b, r, col });
   const [x, y] = pd_.p, d = pd_.d, s = pd_.walked || 0, h = pd_.tall, n = [-d[1], d[0]];
-  const ph = s * 2.4, sw = Math.sin(ph) * .26, bob = Math.abs(Math.cos(ph)) * .04;
+  const stride = pd_.v===0 ? 0 : 1;
+  const ph = s * 2.4, sw = Math.sin(ph) * .26*stride, bob = Math.abs(Math.cos(ph)) * .04*stride;
   const at = (fwd, side, z) => [x + d[0]*fwd + n[0]*side, y + d[1]*fwd + n[1]*side, z];
-  pedShadow(x, y, 0);
+  if(!streetMesh)pedShadow(x, y, 0);
   let svg = '';
   // legs and arms: draw the far side first
   const legs = [[sw, .1], [-sw, -.1]].sort((p, q) => depthOf(at(0, p[1], 0)) - depthOf(at(0, q[1], 0)));
@@ -86,7 +87,15 @@ function pedestrian(pd_, t){
   else svg += headTop(HX, HY, R, pd_.hair, pd_.hat);
   if (pd_.umb){   // an umbrella: a stick from the hand, a wide rim and the raised middle of the canopy
     const zc = 2.08*h + bob, ring = (r, z) => Array.from({ length: 12 }, (_, k) => [x + Math.cos(k*Math.PI/6)*r, y + Math.sin(k*Math.PI/6)*r, z]);
-    svg += pstick(at(.12, -.18, 1.2*h + bob), [x, y, zc + .2], .03, '#3a3540') + shape(ring(.8, zc - .08), pd_.umb.m, .45) + fill(pd(ring(.48, zc + .16)), pd_.umb.l); }
+    if(streetMesh){
+      const rim=ring(.75,zc-.09),crown=ring(.47,zc+.12),tip=[x,y,zc+.21];
+      streetMesh.rod(at(.12,-.18,1.2*h+bob),tip,.018,'#3a3540');
+      for(let i=0;i<rim.length;i++){
+        const j=(i+1)%rim.length;
+        streetMesh.face([crown[i],rim[i],rim[j],crown[j]],i%2?pd_.umb.m:mix(pd_.umb.m,pd_.umb.l,.45));
+        streetMesh.face([tip,crown[i],crown[j]],pd_.umb.l);
+      }
+    }else svg += pstick(at(.12, -.18, 1.2*h + bob), [x, y, zc + .2], .03, '#3a3540') + shape(ring(.8, zc - .08), pd_.umb.m, .45) + fill(pd(ring(.48, zc + .16)), pd_.umb.l); }
   return { fp: sq(x, y, .35), z1: pd_.umb ? 2.9 : 2.3, svg };
 }
 

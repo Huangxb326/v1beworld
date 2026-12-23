@@ -63,6 +63,68 @@ import WebKit
         }
         try await wait("local file render", "typeof shown==='number' && shown>0 && document.getElementById('loading').hidden")
         guard try await evaluate("location.protocol === 'file:'") as? Bool == true else { exit(2) }
+        if try await evaluate("typeof cinema!=='undefined' && !!cinema?.active") as? Bool == true {
+            _ = try await evaluate("window.beforeAtlas=shown;$('filmAtlas').click();true")
+            try await wait("return to atlas", "!cinema.active && shown>window.beforeAtlas")
+        }
+        if try await evaluate("Boolean(CITY.taiO)") as? Bool == true {
+            try await snapshot("harbour")
+            _ = try await evaluate("""
+              window.testStart=season;
+              new Function(profileConfig()+engine+';if(taiOSmallLamps.length!==6)throw Error("Missing bridge or shelter lights")')();
+              $('compose').click();
+              $('prompt').value='Sunset, twilight';
+              $('apply').click();
+              if(!$('directions').open || harbour.weatherKey)throw Error('Accepted conflicting weather');
+              $('prompt').value='Sunset, drizzle, lights on';
+              $('apply').click();
+              if(harbour.weatherKey!=='dusk|drizzle|on')throw Error('Weather preview failed');
+              $('compose').click();$('undo').click();
+              if(season!==testStart || harbour.weatherKey)throw Error('Undo failed');
+              $('tour').click();
+              window.advanceTour=steps=>{
+                window.testSeq=shown;
+                for(let i=0;i<steps&&harbour.travelling;i++)harbour.frame(.1);
+                camera={...goal};redraw();
+              };
+              advanceTour(140);true
+              """)
+            try await wait("bridge walk", "shown>testSeq && firstPerson && harbour.travelling && !transitionPending && $('loading').hidden")
+            try await snapshot("harbour-walk")
+            _ = try await evaluate("""
+              $('focusMode').click();
+              dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape'}));
+              if(!firstPerson || !harbour.travelling || harbour.controlsHidden)throw Error('Failed to restore walk controls');
+              advanceTour(400);true
+              """)
+            try await wait("stilt house entry", "shown>testSeq && visit?.layout.id===CITY.taiO.home && !transitionPending && $('loading').hidden")
+            _ = try await evaluate("advanceTour(40);true")
+            try await wait("end of walk", "shown>testSeq && !harbour.travelling && visit?.layout.id===CITY.taiO.home && goal.yaw===CITY.taiO.arrival.yaw")
+            try await snapshot("harbour-home")
+            // A compact weather menu must not steal Escape from a later
+            // interaction or change the room while switching the weather.
+            window.setContentSize(NSSize(width:390,height:798))
+            try await wait("compact controls", "phone && !$('skyToggle').hidden && $('skyOptions').hidden && W===390")
+            _ = try await evaluate("""
+              window.testSeq=shown;
+              $('skyToggle').click();
+              if(!harbour.skyOpen)throw Error('Weather menu did not open');
+              dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape'}));
+              if(harbour.skyOpen||!firstPerson||!visit)throw Error('Escape left the room');
+              $('skyToggle').click();
+              $('skyOptions').querySelector('[data-preset=blue]').click();
+              if(harbour.skyOpen||season!=='blue')throw Error('Weather menu did not close');
+              true
+              """)
+            try await wait("compact room", "shown>testSeq && visit?.layout.id===CITY.taiO.home && firstPerson && !transitionPending")
+            try await snapshot("harbour-portrait")
+            window.setContentSize(size.size)
+            try await wait("restore desktop", "!phone && $('skyToggle').hidden && !$('skyOptions').hidden && W===1440")
+            _ = try await evaluate("window.testSeq=shown;$('door').click();true")
+            try await wait("back to lane", "shown>testSeq && !visit && firstPerson && !transitionPending")
+            _ = try await evaluate("window.testSeq=shown;$('cross').click();$('atlasOpen').click();true")
+            try await wait("field guide", "shown>testSeq && !harbour.immersive && !firstPerson && view==='iso'")
+        }
         let street = try await evaluate("!document.getElementById('nature')") as? Bool == true
         let hasRooms = try await evaluate("interiorEntries.length > 0") as? Bool == true
         let hasStyles = try await evaluate("Boolean($('realisticOverview')) && !CITY.overviewOnly") as? Bool == true
@@ -201,7 +263,7 @@ import WebKit
         }
         if !walkthroughs.isEmpty { print("Entrances tested: \(walkthroughs.joined(separator: ", "))") }
         if try await evaluate("Boolean($('roomGalleryData'))") as? Bool == true {
-            let count = try await evaluate("JSON.parse($('roomGalleryData').textContent).length") as! Int
+            let count = try await evaluate("JSON.parse(($('roomTourData')||$('roomGalleryData')).textContent).length") as! Int
             let expected = try await evaluate("Math.min(8, new Set(interiorEntries.map(entry=>entry.id)).size)") as! Int
             guard count == expected else { print("Expected \(expected) room cards, found \(count)"); exit(2) }
             if count == 0 {
@@ -221,7 +283,7 @@ import WebKit
                 // Compare decoded pixels so a re-encoded copy of the other medium fails.
                 let genuine = try await evaluate("""
                   (() => {
-                    const records=JSON.parse($('roomGalleryData').textContent);
+                    const records=JSON.parse(($('roomTourData')||$('roomGalleryData')).textContent);
                     const cards=[...$('roomCards').children];
                     const sample=document.createElement('canvas');
                     sample.width=32; sample.height=18;
@@ -247,7 +309,7 @@ import WebKit
                 try await snapshot("gallery-"+style)
                 for index in 0..<count {
                     _ = try await evaluate("""
-                      window.testPhoto=JSON.parse($('roomGalleryData').textContent)[\(index)];
+                      window.testPhoto=JSON.parse(($('roomTourData')||$('roomGalleryData')).textContent)[\(index)];
                       window.testSeq=shown;window.testLockRequests=0; $('roomCards').children[\(index)].click();true
                       """)
                     try await wait("room photo \(index + 1) in \(style)", """

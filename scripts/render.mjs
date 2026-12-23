@@ -55,6 +55,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', {width: W, height: H, deviceScaleFactor: 1, mobile: W < 700});
   await send('Page.navigate', {url: pathToFileURL(path.resolve(file)).href});
   await waitUntil("typeof shown==='number' && shown>0 && document.getElementById('loading')?.hidden", 'the scene');
+  await ev("if(typeof cinema!=='undefined' && cinema?.active)cinema.leave();true");
   for (const style of styles.length ? styles : [null]) {
     if (style) {
       await ev(`(() => {

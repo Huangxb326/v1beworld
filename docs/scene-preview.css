@@ -1,66 +1,35 @@
-body.live-preview {
-  color-scheme: light;
-  margin: 0;
-  overflow: hidden;
+/* The same stage works inside a comic panel and the full-window viewer. */
+html:has(> body.live-preview), body.live-preview { margin: 0; padding: 0; background: transparent; overflow: hidden; color-scheme: light; }
+.live-preview > :not(#stage), .live-preview .console, .live-preview .console-buttons, .live-preview .measure,
+.live-preview .subject, .live-preview #stage::after { display: none !important; }
+.live-preview #stage {
+  position: fixed; inset: 0; margin: 0; width: 100%; height: 100%;
+  max-height: none; min-height: 0; border-radius: 0; background: transparent;
 }
-.live-preview > .masthead, .live-preview > .place-navigation, .live-preview > .footer,
-.live-preview .place-title, .live-preview .room-gallery, .live-preview .console,
-.live-preview .sequence, .live-preview .archive { display: none; }
-.live-preview .atlas.band {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  padding: 0;
+.live-preview #fig { object-fit: contain; }
+.live-preview:not(.expanded) #fig { filter: contrast(1.025) saturate(1.09) brightness(1.025); }
+.live-preview.scrollable:not(.expanded) #stage #fig { pointer-events: none; touch-action: pan-y pinch-zoom; }
+.live-preview:not(.expanded) :is(#walkControls, .room-plan, #planToggle) { display: none !important; }
+.live-preview #fig:focus-visible { outline: 2px dashed #f5a66f; outline-offset: -3px; }
+.live-preview #stage.first-person canvas#fig { object-fit: cover; }
+.live-preview #stage .loading { border-radius: 24px; background: #fff8ee; color: #3b302b; padding: 6px 14px; }
+.live-preview #stage .walking-pad { bottom:max(84px,calc(env(safe-area-inset-bottom) + 72px)); left:max(14px,env(safe-area-inset-left)); }
+.live-preview.expanded #fig:focus-visible { outline-color:transparent; }
+.live-preview.expanded #stage .loading { background:#fffaf0eb; }
+.live-preview.expanded { --plan-top:max(72px,calc(env(safe-area-inset-top) + 54px)); }
+.live-preview #planToggle {
+  position:absolute; z-index:5; inset:var(--plan-top) max(2%,env(safe-area-inset-right)) auto auto;
+  color:#3b302b; background:#fffdf7; border:2px solid currentColor; box-shadow:0 3px currentColor; border-radius:20px;
+  font-weight:760; min-height:44px;
 }
-.live-preview .stage {
-  position: relative;
-  inset: auto;
-  flex: 1;
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  margin: 0;
-  border-radius: 0;
+.live-preview #planToggle[aria-pressed="true"] { display: none; }
+.live-preview .room-plan { top:var(--plan-top); right:max(2%,env(safe-area-inset-right)); width:clamp(136px,min(37%,39cqh),192px); }
+.live-preview .room-plan.large { width: min(410px,calc(100% - 24px),max(170px,calc(150cqh - 320px))); }
+@media (max-height:480px) {
+  .live-preview.expanded { --plan-top:62px; }
+  .live-preview #stage .walking-pad { bottom:max(12px,env(safe-area-inset-bottom)); }
+  .live-preview .room-plan.large { width:min(56%,calc(160cqh - 330px)); }
 }
-.live-preview .stage::after { display: none; }
-.live-preview .stage .console-buttons {
-  position: absolute;
-  top: auto;
-  right: 8px;
-  bottom: 8px;
-  margin: 0;
-}
-.live-preview .stage .icon-button { width: 42px; height: 42px; }
-.live-preview .stage .measure { bottom: 11px; }
-.live-preview .preview-controls {
-  flex: none;
-  padding: 8px 10px;
-  color: #ecf2e8;
-  background: #242c25;
-  border-top: 1px solid #465344;
-}
-.live-preview .preview-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.live-preview .style-choice, .live-preview .preview-room {
-  min-height: 38px;
-  padding: 4px 10px;
-  border: 1px solid #63745f;
-  border-radius: 5px;
-  color: #ecf2e8;
-  font-size: .875rem;
-}
-.live-preview .style-choice { gap: 5px; }
-.live-preview .style-choice[aria-pressed="true"] {
-  color: #d7f39d;
-  background: #3a4a33;
-  border-color: #82986f;
-}
-.live-preview .style-choice:hover, .live-preview .preview-room:hover { border-color: #d7f39d; }
-.live-preview .preview-room { background: #3a4a33; }
-.live-preview .preview-controls :focus-visible { outline-color: #d7f39d; }
-.live-preview .preview-controls .hint { color: #c8d2c5; font-size: .8125rem; }
-@media (max-width: 420px) {
-  .live-preview .style-choice, .live-preview .preview-room { padding-inline: 6px; min-height: 44px; }
+@media (min-width: 660px) and (hover:hover) and (pointer:fine) {
+  .live-preview #walkControls { display: none; }
 }

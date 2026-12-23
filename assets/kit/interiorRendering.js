@@ -29,15 +29,22 @@ function realisticRoomTexture(colour,pattern){
         gain=1.+variation*.18+mottling*.064+grain*.09+rim;
       }
     }else if(timber){
-      const phase=158*v+2.5*Math.sin(15*u+3*v)+1.2*Math.sin(35*u);
-      const knots=Math.sin(phase)*.036+Math.sin(phase*2.6)*.014;
+      const phase=Math.PI*2*32*v+1.7*Math.sin(Math.PI*2*(u*2+v))+mottling*1.75;
+      const knots=Math.sin(phase)*.025+Math.sin(phase*2.5)*.011;
       gain=.91+knots+mottling*.044+grain*.055;
       if(pattern!=='wood'){
         const row=v*(pattern==='tatami'?2:7);
-        if(row%1<.026)gain*=.73;
-        gain+=.08*(tones[Math.floor(row)%tones.length]-.5);
+        const j=Math.floor(row),seam=(u+tones[j%tones.length])%1;
+        if(row%1<.026||seam<.005)gain*=.73;
+        gain+=.13*(tones[j%tones.length]-.5);
+        if(pattern==='tatami'){
+          if(row%1<.055||u<.019)gain*=.46;
+          gain+=.046*Math.sin(x*1.57);
+        }
       }
-    }else if(painted)gain=1.+mottling*.039+grain*.082;
+    }else if(pattern==='weave'){
+      gain=.96+.063*Math.sin(Math.PI*.5*x)*Math.sin(Math.PI*.5*y)+mottling*.035+grain*.11;
+    }else if(painted)gain=1.+mottling*.055+grain*.060;
     else gain=.97+mottling*.054+grain*.105;
     const i=4*(y*size+x);
     for(let c=0;c<3;c++)pixels.data[i+c]=rgb[c]*gain+offset;
@@ -93,8 +100,9 @@ function interiorSurfaceTexture(colour,pattern){
   return canvas;
 }
 
-function interiorBatches(layout,realistic=false){
+function interiorBatches(layout,realistic=false,rig=null){
   const {finish,floor,ceiling,door}=layout;
+  const home=typeof taiOHomeDetails==='function' && CITY.taiO?.home===layout.id && layout.stage==='complete';
   const plain=streetBatch(),emitters=realistic?streetBatch():plain;
   plain.surface=4;
   if(realistic)emitters.surface=6;
@@ -107,24 +115,43 @@ function interiorBatches(layout,realistic=false){
   const ground=textured(finish.floor,finish.pattern,1),lid=textured(finish.ceiling,finish.ceilingPattern,3);
   const walls=textured(finish.wall,finish.wallPattern==='panels'?'plaster':finish.wallPattern,2);
   const timber=realistic?textured('#ffffff','wood',5):null;
+  const ceramic=rig?streetBatch():plain;
+  if(rig)ceramic.surface=9;
+  const fabric=rig?textured('#ffffff','weave',10):null;
   const face=(points,colour)=>plain.face(points,colour);
   const at=(p,z)=>p.map(([x,y])=>[x,y,z]);
   const finished=layout.stage==='finish'||layout.stage==='complete';
   function picture(wall,mid,bottom,offset){
+    if(home)return;
     wall(mid-.31,mid+.31,bottom,bottom+.53,finish.trim,offset);
     wall(mid-.277,mid+.277,bottom+.032,bottom+.50,mix(finish.accent,finish.wall,.40),offset+.008);
     wall(mid-.222,mid+.225,bottom+.095,bottom+.22,mix(finish.accent,finish.floor,.43),offset+.013);
     wall(mid-.17,mid+.14,bottom+.26,bottom+.405,mix(finish.wall,finish.ceiling,.33),offset+.013);
   }
   function solid(p,lo,hi,colour,wood=false){
-    const top=at(p,hi);
-    if(timber&&wood)timber.face(top,colour,uv(p,1.33,.49));
+    if(rig&&lo<=floor+.028&&hi>=floor+.04)rig.feet.push(p);
+    const surface=wood==='cloth'?fabric:wood?timber:null;
+    const w=Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]);
+    const d=Math.hypot(p[2][0]-p[1][0],p[2][1]-p[1][1]);
+    const bevel=rig&&p.length===4&&Math.min(w,d)>.11&&hi-lo>.029
+      ?Math.min(w*.085,d*.085,(hi-lo)*.21,wood==='cloth'?.031:.009):0;
+    const topRing=bevel?p.map(([x,y],i)=>{
+      const [u,v]=p[(i+1)%4],[a,b]=p[(i+3)%4];
+      return [x+bevel*((u-x)/(i%2?d:w)+(a-x)/(i%2?w:d)),
+              y+bevel*((v-y)/(i%2?d:w)+(b-y)/(i%2?w:d))];
+    }):p;
+    const top=at(topRing,hi);
+    if(surface)surface.face(top,colour,uv(topRing,1.33,.49));
     else face(top,realistic?colour:mix(colour,'#fff0d2',.14));
     for(let i=0;i<p.length;i++){
-      const segment=[p[i],p[(i+1)%p.length]],side=[...at(segment,lo),...at([...segment].reverse(),hi)];
-      if(timber&&wood){
+      const j=(i+1)%p.length,segment=[p[i],p[j]],edge=hi-bevel;
+      const side=[...at(segment,lo),...at([...segment].reverse(),edge)];
+      if(bevel)face([...at(segment,edge),top[j],top[i]],mix(colour,'#ffe6b2',.075));
+      if(surface){
         const width=Math.hypot(segment[1][0]-segment[0][0],segment[1][1]-segment[0][1]);
-        timber.face(side,colour,[[0,lo],[width,lo],[width,hi],[0,hi]]);
+        const uvs=hi-lo>width*1.3?[[lo,0],[lo,width],[hi,width],[hi,0]]:
+          [[0,lo],[width,lo],[width,hi],[0,hi]];
+        surface.face(side,colour,uvs);
       }else face(side,realistic?colour:mix(colour,'#4b3c39',i%2?.23:.12));
     }
   }
@@ -136,21 +163,30 @@ function interiorBatches(layout,realistic=false){
   }
   function vessel(centre,lo,hi,lower,upper,colour){
     const a=circle(centre,lower),b=circle(centre,upper);
+    if(rig&&lo<=floor+.028)rig.feet.push(a);
     for(let i=0;i<a.length;i++){
       const j=(i+1)%a.length;
-      face([[...a[i],lo],[...a[j],lo],[...b[j],hi],[...b[i],hi]],colour);
+      ceramic.face([[...a[i],lo],[...a[j],lo],[...b[j],hi],[...b[i],hi]],
+        realistic?colour:mix(colour,'#423536',.085+.078*Math.sin(i*.524)));
     }
-    face(at(b,hi),colour);
+    ceramic.face(at(b,hi),colour);
   }
   const uv=(points,u,v)=>points.map(([x,y])=>{
     const dx=x-door.at[0],dy=y-door.at[1];
     return [(dx*door.along[0]+dy*door.along[1])/u,(dx*door.normal[0]+dy*door.normal[1])/v];
   });
+  const [ux,uy]=door.along,[nx,ny]=door.normal;
+  function orientedRect(x,y,w,d){
+    return [[-w,-d],[w,-d],[w,d],[-w,d]].map(([a,b])=>[x+ux*a+nx*b,y+uy*a+ny*b]);
+  }
+  const fittings=layout.design&&!home?roomFittings(layout,
+    {at,solid,face,vessel,circle,emitters,realistic,orientedRect,rig}):null;
   for(const tri of layout.triangles){
     ground.face(at(tri,floor),'#ffffff',uv(tri,finish.pattern==='boards'?1.7:2.25,2.4));
     lid.face(at(tri,ceiling),'#eeeeee',uv(tri,2.45,2.45));
   }
 
+  fittings?.ceilingRails();
   for(const [index,boundary] of layout.outline.entries()){
     let twiceArea=0;
     for(let i=0;i<boundary.length;i++){
@@ -168,6 +204,22 @@ function interiorBatches(layout,realistic=false){
         if(s1-s0>.004&&z1-z0>.004)face([pt(s0,z0,thickness),pt(s1,z0,thickness),
           pt(s1,z1,thickness),pt(s0,z1,thickness)],colour);
       };
+      // Adjacent wall faces are displaced into the room. At a re-entrant
+      // corner (also around a courtyard) their displaced ends no longer meet.
+      // Close the reveal in the wall skin, without widening any collision.
+      const previous=boundary[(edge+boundary.length-1)%boundary.length];
+      const sx=a[0]-previous[0],sy=a[1]-previous[1],span=Math.hypot(sx,sy);
+      if(span>.001&&sign*(sx*uy-sy*ux)<-.0001){
+        const prev=(z,t)=>[a[0]-sy*sign*t/span,a[1]+sx*sign*t/span,z];
+        const cap=(z0,z1,c,t)=>face([prev(z0,t),pt(0,z0,t),pt(0,z1,t),prev(z1,t)],c);
+        cap(floor,ceiling,finish.wall,.12);
+        cap(floor,floor+.095,finish.trim,.147);
+        cap(ceiling-.048,ceiling,mix(finish.trim,finish.ceiling,.48),.146);
+        if(fittings&&finished&&layout.design.dado!=='rail'){
+          cap(floor+.09,floor+.86,mix(finish.trim,finish.wall,.28),.147);
+          cap(floor+.86, floor+.90,finish.trim,.153);
+        }
+      }
       const isDoor=!index&&edge===door.edge&&!layout.tall;
       const openings=index?[]:layout.windows.filter(w=>w.edge===edge);
       const gaps=[...openings];
@@ -186,6 +238,10 @@ function interiorBatches(layout,realistic=false){
         surface(left,right,floor,ceiling);
         wall(left,right,floor,floor+.095,finish.trim,.147);
         wall(left,right,ceiling-.048,ceiling,mix(finish.trim,finish.ceiling,.48),.146);
+        if(fittings){
+          fittings.bay(wall,pt,left,right,.147);
+          return;
+        }
         if(timber){
           wall(left,right,floor+.095,floor+.73,mix(finish.trim,finish.wall,.37),.15);
           for(let s=left+.14;s<right-.07;s+=.19)wall(s,s+.022,floor+.095,floor+.73,finish.trim,.158);
@@ -202,6 +258,11 @@ function interiorBatches(layout,realistic=false){
         wallBay(end,left);
         surface(left,right,floor,bottom);surface(left,right,top,ceiling);
         const trim=finish.trim;
+        if(fittings){
+          if(!item.door)wall(left,right,floor,Math.min(floor+.095,bottom),trim,.147);
+          if(top<ceiling-.055)wall(left,right,ceiling-.048,ceiling,mix(trim,finish.ceiling,.48),.146);
+          fittings.bay(wall,pt,left,right,.147,bottom,top);
+        }
         wall(left-.036,left+.036,bottom,top,trim,.155);
         wall(right-.036,right+.036,bottom,top,trim,.155);
         wall(left,right,top-.039,top+.028,trim,.155);
@@ -214,6 +275,7 @@ function interiorBatches(layout,realistic=false){
           for(const s of [left,right])face([pt(s,bottom,0),pt(s,bottom,.155),pt(s,top,.155),pt(s,top,0)],trim);
           face([pt(left,bottom,0),pt(right,bottom,0),pt(right,bottom,.155),pt(left,bottom,.155)],trim);
           face([pt(left,top,0),pt(right,top,0),pt(right,top,.155),pt(left,top,.155)],trim);
+          fittings?.windowTrim(pt,left,right,bottom,top);
           const divisions=item.panel?Math.max(2,Math.round(item.w/1.18)):2;
           for(let j=1;j<divisions;j++){
             const s=left+item.w*j/divisions;
@@ -236,7 +298,7 @@ function interiorBatches(layout,realistic=false){
       const p=(s,z,offset)=>[x+dx*s+ox*offset,y+dy*s+oy*offset,z];
       const quad=(lo,hi,bottom,top,d)=>[p(lo,bottom,d),p(hi,bottom,d),p(hi,top,d),p(lo,top,d)];
       const paint=(lo,hi,bottom,top,colour,d)=>face(quad(lo,hi,bottom,top,d),colour);
-      const base=floor+.09,bound=finish.wallPattern==='plaster'?floor+.71:base;
+      const base=floor+.09,bound=!fittings&&finish.wallPattern==='plaster'?floor+.71:base;
       const surface=(lo,hi,tint)=>walls.face(quad(0,length,lo,hi,0),tint,
         [[0,lo/2],[length/2,lo/2],[length/2,hi/2],[0,hi/2]]);
       surface(bound,ceiling,edge%2?'#fafafa':'#f2f2f2');
@@ -245,14 +307,13 @@ function interiorBatches(layout,realistic=false){
         surface(base,bound,'#e7e0d6');
         paint(0,length,bound-.014,bound+.018,mix(finish.wall,finish.trim,.35),.007);
       }
-      if(finished&&length>3.3){
+      if(fittings)fittings.bay(paint,p,0,length,.006);
+      else if(finished&&length>3.3){
         const count=Math.min(3,Math.max(1,Math.round(length/5.3)));
         for(let i=0;i<count;i++)picture(paint,length*(i+.5)/count,floor+1.41,.014);
       }
     }
   }
-  const [ux,uy]=door.along,[nx,ny]=door.normal;
-  const orientedRect=(x,y,w,d)=>[[-w,-d],[w,-d],[w,d],[-w,d]].map(([a,b])=>[x+ux*a+nx*b,y+uy*a+ny*b]);
   for(const [x,y] of layout.interiorDoors){
     solid(orientedRect(x,y,.79,.095),floor+2.13,ceiling,finish.wall);
     solid(orientedRect(x,y,.81,.12),floor+2.10,floor+2.15,finish.trim);
@@ -262,11 +323,14 @@ function interiorBatches(layout,realistic=false){
     }
   }
 
-  function furniture(item){
-    const [a,b,,d]=item.ring,z=floor+item.height;
+  const turned=new Set(layout.design?.turned);
+  function furniture(item,index){
+    // A half turn keeps the source polygon, centre, ID and collision unchanged.
+    const [a,b,,d]=turned.has(index)?[...item.ring.slice(2),...item.ring.slice(0,2)]:item.ring,z=floor+item.height;
     const p=(x,y)=>[a[0]+(b[0]-a[0])*x+(d[0]-a[0])*y,a[1]+(b[1]-a[1])*x+(d[1]-a[1])*y];
     const rect=(x0,y0,x1,y1)=>[p(x0,y0),p(x1,y0),p(x1,y1),p(x0,y1)];
     const body=finish.furniture,accent=finish.accent;
+    if(fittings?.furnishing(item,index,p,rect,table,seat))return;
     if(item.kind==='plant'){
       if(realistic){
         const centre=p(.5,.5);
@@ -318,7 +382,7 @@ function interiorBatches(layout,realistic=false){
     }
     function seat(x0,y0,x1,y1,reverse,back=true){
       const spread=y1-y0,edge=reverse?y1:y0,width=(x1-x0)*.07;
-      solid(rect(x0+.015,y0+.018,x1-.015,y1-.018),floor+.405,floor+.48,accent);
+      solid(rect(x0+.015,y0+.018,x1-.015,y1-.018),floor+.405,floor+.48,accent,'cloth');
       for(const x of [x0+.035,x1-.06])for(const y of [y0+.025,y1-.065]){
         solid(rect(x,y,x+width,y+.040),floor,floor+.405,body,true);
       }
@@ -384,8 +448,10 @@ function interiorBatches(layout,realistic=false){
       small(.53,.35,item.height,office);
     }
   }
-  for(const object of layout.furniture)furniture(object);
-  for(const [x,y] of layout.fixtures){
+  layout.furniture.forEach(furniture);
+  if(home)taiOHomeDetails(layout,{solid,face,vessel,circle,emitters});
+  else if(fittings)layout.fixtures.forEach(([x,y],i)=>fittings.pendant(x,y,i));
+  else for(const [x,y] of layout.fixtures){
     const put=(w,d,lo,hi,colour)=>solid(orientedRect(x,y,w,d),lo,hi,colour);
     if(finish.ceilingPattern==='grid'){
       put(.72,.17,ceiling-.09,ceiling,finish.trim);
@@ -396,5 +462,9 @@ function interiorBatches(layout,realistic=false){
       emitters.face(at(orientedRect(x,y,.14,.12),ceiling-.371),'#f9e2ae');
     }
   }
-  return realistic?[ground,lid,walls,plain,timber,emitters]:[ground,lid,walls,plain];
+  const batches=realistic?[ground,lid,walls,plain,timber,emitters]:[ground,lid,walls,plain];
+  if(rig&&ceramic.vertices.length)batches.push(ceramic);
+  if(fabric?.vertices.length)batches.push(fabric);
+  if(fittings?.prints.vertices.length)batches.push(fittings.prints);
+  return batches;
 }

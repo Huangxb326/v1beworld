@@ -9,6 +9,8 @@ let panEnabled = false;
 const sceneData = $('sceneData');
 const canvas = $('fig');
 const stage = $('stage');
+let harbour = null;
+let cinema = null;
 
 const phoneProfile = () => innerWidth <= 760 || (matchMedia('(pointer:coarse)').matches && Math.min(window.screen.width, window.screen.height) <= 760);
 let phone = phoneProfile();
@@ -71,7 +73,7 @@ let focusedLegend = null;
 let photographs;
 let lastPhotoKey = '';
 function syncPhotos() {
-  if (!photographs) return;
+  if (!photographs || harbour?.immersive || cinema?.active) return;
   const style = realisticStyle ? 'realistic' : 'illustration';
   const key = JSON.stringify([style, season, edition]);
   if (lastPhotoKey === key) return;
@@ -142,6 +144,13 @@ let mouseLookRequestVisit=null;
 const firstPersonButton=$('firstPersonToggle');
 const interiorEntries=$('interiorIndex')?JSON.parse($('interiorIndex').textContent):[];
 const hasInteriors=interiorEntries.length>0;
+const roomDesigns = $('roomDesignData') ? read('roomDesignData') : {};
+// Both the photo worker and the live walker receive a private copy of the same design.
+function visitLayout(id, meshId) {
+  const layout = read('interior-' + id);
+  layout.meshId = meshId;
+  return applyRoomDesign(layout,roomDesigns[id]);
+}
 const interiorOverlay=$('buildingOverview')?buildingOverview(interiorEntries,stage,canvas):null;
 const indoorButton=hasInteriors?document.createElement('button'):null;
 let visit=null,nearbyEntrance=null,transitionPending=false;
@@ -158,10 +167,14 @@ if(indoorButton){
 }
 const walkMode=sceneData && !CITY.overviewOnly && typeof createCityWalk === 'function' && createCityWalk(sceneData,$('walkToggle'),$('walkControls'),toggleWalk,escapeWalk,
   hasInteriors?interactWithEntrance:null);
-const canSelectBuilding=()=>Boolean(hasInteriors&&interiorOverlay&&walkMode&&!walkMode.unavailable&&!walkMode.player&&!firstPersonUnavailable);
+const canSelectBuilding=()=>Boolean(!cinema?.active&&hasInteriors&&interiorOverlay&&walkMode&&!walkMode.unavailable&&!walkMode.player&&!firstPersonUnavailable);
 const entranceById=new Map(interiorEntries.map(entry=>[entry.id,entry]));
+const roomWords=$('roomLabels')?read('roomLabels'):{};
+const roomGuide=walkMode&&hasInteriors&&typeof createRoomGuide==='function'
+  ? createRoomGuide(stage,$('movement'),walkMode) : null;
+const requestedRoom=entranceById.get(params.get('room')||new URLSearchParams(location.hash.slice(1)).get('room'));
 const overviewEntrance=()=>canSelectBuilding()?entranceById.get(highlightedBuilding):null;
-const canShowBuildingOutline=()=>Boolean(interiorOverlay&&!walkMode?.player&&(canSelectBuilding()||highlightedBuilding));
+const canShowBuildingOutline=()=>Boolean(interiorOverlay&&!walkMode?.player&&!harbour?.travelling&&(canSelectBuilding()||highlightedBuilding));
 const interiorDiscovery = $('interiorDiscovery');
 const revealBuildings = $('revealBuildings');
 const revealState = $('revealState');
@@ -267,7 +280,8 @@ function openRoomCard(room, entry, button, keyboard) {
 }
 
 const roomTiles = [];
-for (const room of read('roomGalleryData')) {
+const roomPictures = read($('roomTourData') && params.get('rooms') !== 'original' ? 'roomTourData' : 'roomGalleryData');
+for (const room of roomPictures) {
   const entry = entranceById.get(room.id);
   if (!entry) continue;
 
@@ -305,6 +319,7 @@ for (const room of read('roomGalleryData')) {
   roomCards.append(button);
 }
 
+const roomCategories = new Map();
 let roomGalleryLabels;
 function syncRoomGallery() {
   roomGallery.hidden = !roomTiles.length || !canSelectBuilding() || walkMode.unavailable || Boolean(visit);
@@ -315,7 +330,7 @@ function syncRoomGallery() {
   }
   if (roomGalleryLabels !== labels) {
     for (const {room, button, caption} of roomTiles) {
-      const type = labels.roomTypes[room.type] || labels.roomTypes.generic;
+      const type = roomName(room);
       const name = labels.galleryNames?.[room.id] || type;
       caption.textContent = name;
       const description = name.toLowerCase().includes(type.toLowerCase()) ? name : name + ' · ' + type;
@@ -369,7 +384,6 @@ function markFocus() {
   }
   interiorOverlay?.highlight(walkMode?.player ? null : (hoveredRoom?.meshId ?? focusedRoom?.meshId ?? highlightedBuilding));
 }
-const roomCategories = new Map();
 function roomName(entry) {
   let types = roomCategories.get(entry.id);
   if (!types) {
@@ -377,7 +391,9 @@ function roomName(entry) {
     types = [layout.use, layout.purpose];
     roomCategories.set(entry.id, types);
   }
-  return labels.roomTypes[types[0]] || labels.roomTypes[types[1]] || labels.roomTypes.generic;
+  const use = roomDesigns[entry.id]?.use;
+  return labels.roomTypes[types[0]] || roomWords[edition]?.[use] ||
+    labels.roomTypes[types[1]] || labels.roomTypes.generic;
 }
 
 function insideCaption(layout) {
@@ -398,6 +414,7 @@ function updateWalkHint() {
   const entry = overviewEntrance();
   if (walking && document.body.dataset.mode === 'atlas') showAdjustment(false);
   document.body.dataset.mode = visit ? 'inside' : walking ? 'walking' : 'atlas';
+  roomGuide?.sync(visit?.layout,roomWords[edition]);
   const walk = $('walkToggle');
   const caption = walkMode?.unavailable ? labels.walkUnavailable : walking ? labels.overviewBack : labels.walk;
   if (walkMode && walk.dataset.caption !== caption) {
@@ -408,7 +425,8 @@ function updateWalkHint() {
   markRenderStyle();
   const walkHint = visit && mouseLookLocked ? labels.indoorMouseLocked : phone ? labels.walkMobile :
     visit && !mouseLookDenied && canvas.requestPointerLock ? labels.indoorMouseReady : labels.walkHint;
-  $('hint').textContent = walking ? walkHint :
+  const mapHint=visit&&roomGuide ? ' · '+roomWords[edition][phone?'tapHint':'mapHint'] : '';
+  $('hint').textContent = walking ? walkHint+mapHint :
     entry ? `${labels.enter} · ${roomName(entry)}` : phone ? labels.mobileHint : labels.overviewHint;
   canvas.setAttribute('aria-label', visit ? `${labels.inside} · ${roomName(visit.layout)}` :
     walking ? `${labels.feet} · ${labels.name}` : labels.scene);
@@ -423,6 +441,7 @@ function releaseMouseLook(){
   if(document.pointerLockElement===canvas)document.exitPointerLock();
 }
 function escapeWalk(){
+  if(harbour?.controlsHidden||harbour?.skyOpen)return;
   if(!firstPerson){leaveWalk();return}
   if(document.pointerLockElement===canvas){releaseMouseLook();return}
   // The browser can release the mouse before the same Escape reaches the page.
@@ -470,8 +489,7 @@ function enterBuilding(entry){
     yaw:goal.yaw,pitch:goal.pitch,d:walkMode.player?.d};
   if(!fromStreet)toggleWalk();
   if(!walkMode.player)return;
-  const layout=JSON.parse($('interior-'+entry.id).textContent);
-  layout.meshId=entry.meshId;
+  const layout=visitLayout(entry.id,entry.meshId);
   visit={layout,restore};
   releaseMouseLook();
   mouseLookDenied=false;
@@ -550,6 +568,7 @@ function toggleWalk(){
   canvas.focus({preventScroll:true});
 }
 function setView(name,building=viewBuildings[name]){
+  if(cinema?.active && name!=='free')cinema.leave();
   stopDiscovery();
   leaveWalk();
   focusedLegend = null;
@@ -567,7 +586,7 @@ function setView(name,building=viewBuildings[name]){
   $('viewName').textContent=viewNames[name] || labels.free;
   redraw();
 }
-function freeView(){stopDiscovery();if(!walkMode?.player && view!=='free')setView('free',highlightedBuilding)}
+function freeView(){stopDiscovery();cinema?.takeOver();if(!walkMode?.player && view!=='free')setView('free',highlightedBuilding)}
 function panFrom(c,from,to,zoom){
   const rect=canvas.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
   const k=Math.sqrt(1.5)*Math.min(rect.width/302,rect.height/202);
@@ -578,13 +597,15 @@ function panFrom(c,from,to,zoom){
     y:c.y+r*Math.cos(a)-u*Math.sin(b)*Math.sin(a),z:c.z+u*Math.cos(b)};
 }
 function zoomFloor(){return walkMode?.player ? iso.zoom*4 : minZoom}
-function zoomBy(factor){if(firstPerson)return;freeView();goal.zoom=Math.max(zoomFloor(),Math.min(maxZoom,goal.zoom*factor));redraw()}
+function zoomCeiling(){return cinema?.active?Math.max(maxZoom,cinema.maxZoom):maxZoom}
+function zoomBy(factor){if(firstPerson)return;freeView();goal.zoom=Math.max(zoomFloor(),Math.min(zoomCeiling(),goal.zoom*factor));redraw()}
 function setPlay(on) {
   playing = on;
   const button = $('play');
   button.dataset.playing = String(on);
   button.title = on ? labels.pause : labels.play;
   button.setAttribute('aria-label', button.title);
+  cinema?.sync();
   redraw();
 }
 $('play').onclick = () => setPlay(!playing);
@@ -648,7 +669,7 @@ function selectSeason(id) {
   if (!chipSeasons.length) return;
   if (!conditionStates.has(id)) id = chipSeasons[0].id;
   if (SEASONS.some(state => state.id === id)) ordinary = id;
-  if (id !== season) { time = 0; generation++; }
+  if (id !== season) { if(!cinema?.active)time = 0; generation++; }
   season = id;
   const base = subSeason && id === subSeason.id ? subSeason.sub : id;
   document.querySelectorAll('[data-s]').forEach(button => {
@@ -671,6 +692,7 @@ function selectSeason(id) {
     details.append(' ', source);
   }
   syncPhotos();
+  cinema?.sync();
   redraw();
 }
 $('chips').onclick = event => {
@@ -722,12 +744,16 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
   if(document.pointerLockElement===canvas)return;
   if(!touches.has(e.pointerId))return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});const p=[...touches.values()],b=baseline;
-  if(p.length===2&&!firstPerson){freeView();goal.zoom=Math.max(zoomFloor(),Math.min(maxZoom,b.zoom*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/b.dist))}
+  if(p.length===2&&!firstPerson){freeView();goal.zoom=Math.max(zoomFloor(),Math.min(zoomCeiling(),b.zoom*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/b.dist))}
   else if(p.length===1 && Math.hypot(p[0].x-b.x,p[0].y-b.y)>2){
     mouseLookDragged=true;
     freeView();
     const lookScale=visit&&e.pointerType==='mouse' ? INDOOR_MOUSE_LOOK_SCALE : 1;
-    goal.yaw=b.yaw-(p[0].x-b.x)*(visit ? .135 : firstPerson ? .24 : .36)*lookScale;
+    // A single comfortable swipe turns around a corner on a narrow viewport.
+    // Mouse drag, mouse lock, vertical aim and outdoor controls keep their gains.
+    const turn=visit&&e.pointerType==='touch' ? Math.min(.48,Math.max(.18,135/Math.max(1,W))) :
+      visit ? .135*lookScale : firstPerson ? .24 : .36;
+    goal.yaw=b.yaw-(p[0].x-b.x)*turn;
     const dy=p[0].y-b.y;
     goal.pitch=firstPerson ? Math.max(-65,Math.min(65,b.pitch-dy*(visit ? .105 : .2)*lookScale)) : Math.max(12,Math.min(74,b.pitch+dy*.22));
   }
@@ -736,7 +762,7 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{touches.delete(e.pointerId);resetTouch()};
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-Math.max(-120,Math.min(120,e.deltaY*(e.deltaMode===1?16:1)))*.0018))},{passive:false});
 for(const evt of ['gesturestart','gesturechange'])canvas.addEventListener(evt,e=>e.preventDefault(),{passive:false});
-canvas.ondblclick=()=>{if(!firstPerson)setView('iso')};
+canvas.ondblclick=()=>{if(cinema?.active)cinema.select(0);else if(!firstPerson)setView('iso')};
 if(hasInteriors&&interiorOverlay){
   function updateBuildingHover(e){
     if(!canSelectBuilding()||rightPan||touches.size||e.pointerType==='touch')return;
@@ -818,7 +844,7 @@ if (landscapeMode) {
     if (!point.dist && Math.hypot(dx, dy) < 2) return;
     freeView();
     if (point.dist || panEnabled || event.shiftKey) {
-      const zoom = point.dist ? Math.max(minZoom, Math.min(maxZoom, from.zoom * point.dist / start.dist)) : from.zoom;
+      const zoom = point.dist ? Math.max(minZoom, Math.min(zoomCeiling(), from.zoom * point.dist / start.dist)) : from.zoom;
       goal = panFrom(from, start, point, zoom);
     } else {
       goal = {...from, yaw: from.yaw - dx * .36, pitch: Math.max(12, Math.min(74, from.pitch + dy * .22))};
@@ -830,7 +856,7 @@ if (landscapeMode) {
   };
 }
 canvas.onkeydown=e=>{const key=e.key;if(!['+','=','-','Home',' ','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(key))return;e.preventDefault();
-  if(key==='Home')setView('iso');else if(key===' ')setPlay(!playing);else if(['+','=','-'].includes(key))zoomBy(key==='-'?.8:1.25);
+  if(key==='Home'){if(cinema?.active)cinema.select(0);else setView('iso')}else if(key===' ')setPlay(!playing);else if(['+','=','-'].includes(key))zoomBy(key==='-'?.8:1.25);
   else if (landscapeMode && (panEnabled || e.shiftKey)) {
     freeView();
     const point = {x: key === 'ArrowLeft' ? 48 : key === 'ArrowRight' ? -48 : 0,
@@ -842,12 +868,15 @@ canvas.onkeydown=e=>{const key=e.key;if(!['+','=','-','Home',' ','ArrowDown','Ar
 };
 /* At most two frames are in flight. A stale season or resized bitmap is discarded immediately. */
 const engine=(landscapeMode?['projection','models','data','nature','painter']:
-  ['projection','models','streetFigures','data','landmarks','city','foliage','painter','firstPerson','interiorRendering','realisticOverview','cityTerrain'].filter(id=>id==='data'||$(id))).map(id=>
+  ['projection','models','streetFigures','data','landmarks','city','foliage','painter','firstPerson','roomFittings','interiorRendering','reflections','realisticOverview','cityTerrain'].filter(id=>id==='data'||$(id))).map(id=>
   id==='data'&&sceneData ? 'const SCENE='+sceneData.textContent+';\nconst CITY='+$('cityData').textContent+';' : $(id).textContent).join('\n');
 function profileConfig(){return 'self.PHONE_PROFILE='+phone+';self.PAGE_SEARCH="";\n'}
 let extraWorker=null,workers=[],generation=0,seq=0,shown=0,lastKey='',lastRequest=-Infinity,lastTime=0,mainRenderer=null,attemptedFallback=false;
 const screen=canvas.getContext('2d',{alpha:true});
-function display(frame,g){
+// The current controls may already describe a newer request. Keep the pose
+// actually on screen for captures and for the offline frame inspector.
+let presentedFrame=null;
+function display(frame,g,request){
   if(frame.seq<=shown || g!==generation){frame.bitmap?.close?.();return}
   if(frame.streetUnavailable){
     if(frame.streetError)console.warn('Street view:',frame.streetError);
@@ -866,9 +895,16 @@ function display(frame,g){
     generation++;redraw();
   }
   if(frame.boatCamera&&view===CITY.followView){camera={...frame.boatCamera};goal={...camera}}
-  shown=frame.seq;const img=frame.bitmap;if(extraWorker)setTimeout(()=>extraWorker&&extraWorker(),1500);
+  const img=frame.bitmap;
+  const source=cinema?.present(img,request)||img;
+  if(cinema&&!cinema.accept(source,request)){img.close?.();return;}
+  shown=frame.seq;if(extraWorker)extraWorker();
   if(canvas.width!==img.width||canvas.height!==img.height){canvas.width=img.width;canvas.height=img.height}
-  screen.clearRect(0,0,canvas.width,canvas.height);screen.drawImage(img,0,0);img.close?.();
+  screen.clearRect(0,0,canvas.width,canvas.height);screen.drawImage(source,0,0);img.close?.();
+  presentedFrame={seq:frame.seq,generation:g,width:request.width,height:request.height,
+    dpr:request.dpr,season:request.season,time:request.time,camera:frame.boatCamera||request.camera,film:request.cinema};
+  cinema?.painted();
+  if(visit&&request.walker)roomGuide?.draw(request.walker.p,request.camera.yaw);
   if(transitionPending){
     transitionPending=false;
     if(!smallerMotion)canvas.animate([{opacity:.24},{opacity:1}],{duration:190});
@@ -887,10 +923,18 @@ function display(frame,g){
 }
 function fallback(reason){
   for(const slot of workers)slot.worker.terminate();workers=[];
-  if(attemptedFallback)return;attemptedFallback=true;console.warn(reason);
-  try{mainRenderer=new Function(profileConfig()+engine+'\nreturn renderFrame;')();lastKey='';redraw()}catch(e){sceneStatus('renderError');console.error(reason,e)}
+  if(attemptedFallback)return;attemptedFallback=true;if(reason)console.warn(reason);
+  try{
+    const Surface=window.OffscreenCanvas||function(w,h){
+      return Object.assign(document.createElement('canvas'),{width:w,height:h});
+    };
+    mainRenderer=new Function('OffscreenCanvas',profileConfig()+engine+'\nreturn renderFrame;')(Surface);
+    lastKey='';redraw()
+  }catch(e){sceneStatus('renderError');console.error(reason,e)}
 }
 function startWorkers(){
+  extraWorker=null;
+  if(typeof Worker!=='function'||typeof OffscreenCanvas!=='function'){fallback();return}
   const workerCode=profileConfig()+engine+'\nlet currentInterior=null;self.onmessage=({data:m})=>{try{'
     +'if(m.interior||!m.interiorId)currentInterior=m.interior||null;m.interior=currentInterior;'
     +'const r=renderFrame(m);postMessage({...r,seq:m.seq,generation:m.generation},r.bitmap?[r.bitmap]:[])}'
@@ -898,15 +942,26 @@ function startWorkers(){
   try{
     const url=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'})),pool=workers;
     const make=()=>{const worker=new Worker(url),slot={worker,busy:true};pool.push(slot);
-      worker.onmessage=({data:d})=>{if(d.error){fallback(d.error);return}slot.busy=false;if(!d.ready)display(d,d.generation)};
+      worker.onmessage=({data:d})=>{
+        if(d.error){fallback(d.error);return}
+        slot.busy=false;
+        const request=slot.request;
+        slot.request=null;
+        if(!d.ready)display(d,d.generation,request);
+      };
       worker.onerror=e=>fallback(e.message);
     };
-    make();make();
+    const single = CITY.taiO || realisticStyle || landscapeMode;
+    make();if(!single)make();
     // more drawing threads on bigger machines: a turning camera redraws everything, and frames are independent, so threads add up.
     // 6 cores: 3 threads, 8: 4, 10 or more: 5. They start one at a time, 1.5 s apart, after the first picture is up.
-    const cores=navigator.hardwareConcurrency||2;let extra=phone?0:cores>=10?3:cores>=8?2:cores>=6?1:0,starting=false;
-    if(extra)extraWorker=()=>{if(starting||workers!==pool)return;starting=true;make();extra--;
-      setTimeout(()=>{starting=false;if(extra<=0){extraWorker=null;URL.revokeObjectURL(url)}},1500)};
+    const cores=navigator.hardwareConcurrency||2;let extra=phone||single?0:cores>=10?3:cores>=8?2:cores>=6?1:0,starting=false;
+    if(extra)extraWorker=()=>{if(starting||workers!==pool)return;starting=true;
+      setTimeout(()=>{
+        if(workers!==pool){URL.revokeObjectURL(url);return}
+        make();extra--;starting=false;
+        if(extra<=0){extraWorker=null;URL.revokeObjectURL(url)}
+      },1500)};
     else URL.revokeObjectURL(url);
   }catch(e){fallback(e)}
 }
@@ -929,20 +984,23 @@ function resize(){
   }
   interiorOverlay?.reset();
   const next=phoneProfile();
-  if(phone!==next){phone=next;for(const slot of workers)slot.worker.terminate();workers=[];mainRenderer=null;attemptedFallback=false;lastKey='';time=0;
+  if(phone!==next){phone=next;for(const slot of workers)slot.worker.terminate();workers=[];mainRenderer=null;attemptedFallback=false;lastKey='';if(!cinema?.active)time=0;
     updateWalkHint();startWorkers()}
+  cinema?.resize();
   updateWalkHint();
   redraw();
 }
 new ResizeObserver(resize).observe(stage);resize();
 function tick(now){
   requestAnimationFrame(tick);
-  const dt=Math.min(.1,(now-(lastTime||now))/1000);lastTime=now;
+  const dt=Math.max(0,Math.min(.1,(now-(lastTime||now))/1000));lastTime=now;
   if(document.hidden || !W || !H)return;
+  harbour?.frame(dt);
+  cinema?.frame(dt);
   let walker=walkMode?.player;
   if(playing){time+=dt;if(view==='cine'&&!walker)movie+=dt}
   if(walker){
-    walkMode.step(dt,camera.yaw);
+    if(!visit||!transitionPending)walkMode.step(dt,camera.yaw);
     walker=walkMode.player;
     updateEntrance();
     const yaw=goal.yaw*Math.PI/180;
@@ -960,7 +1018,8 @@ function tick(now){
       goal={yaw:iso.yaw+38*k,pitch:iso.pitch-9*k,zoom:iso.zoom*(1+.44*k),x:iso.x,y:iso.y,z:iso.z}
     }
   }
-  const smooth=smallerMotion?1:1-Math.exp(-dt*(touches.size?19:6.5));
+  const turnRate=visit?(mouseLookLocked?32:touches.size?25:17):(touches.size?19:6.5);
+  const smooth=smallerMotion?1:1-Math.exp(-dt*turnRate);
   for(const k of Object.keys(camera)){let delta=goal[k]-camera[k];if(k==='yaw')delta=((delta+180)%360+360)%360-180;
     camera[k]=Math.abs(delta)<.001 ? goal[k] : camera[k]+delta*smooth;}
   $('zoom').textContent=Math.round(camera.zoom/cameras.iso.zoom*100)+'%';$('zIn').disabled=goal.zoom>=maxZoom;$('zOut').disabled=goal.zoom<=zoomFloor();
@@ -970,15 +1029,15 @@ function tick(now){
   const slot=firstPerson||transitionPending||realisticStyle ? (workers[0]?.busy ? null : workers[0]) : workers.find(s=>!s.busy);
   if(!slot&&!mainRenderer)return;
   lastRequest=now-lastRequest>=2*interval?now:lastRequest+interval;lastKey=key;
-  const m={locale:document.documentElement.lang,width:W,height:H,dpr:Math.min(devicePixelRatio||1,phone?1.6:2),camera:{...camera},frontage:false,entrance:false,time,wobble,finish,season,seq:++seq,generation,walker,firstPerson,interiorId:visit?.layout.id,
-    followBoat:Boolean(CITY.followView&&view===CITY.followView),realistic:realisticStyle,
+  const m={locale:document.documentElement.lang,width:W,height:H,dpr:Math.min(devicePixelRatio||1,harbour?.pixelRatio ?? cinema?.pixelRatio ?? (phone?1.6:2)),camera:{...camera},frontage:false,entrance:false,time:cinema?.filmTime??time,wobble,finish,season:harbour?.weatherKey || season,seq:++seq,generation,walker,firstPerson,interiorId:visit?.layout.id,
+    cinema:Boolean(cinema?.active),followBoat:Boolean(CITY.followView&&view===CITY.followView),realistic:realisticStyle,
     pickBuildings:canShowBuildingOutline(),pickKey:interiorOverlay?.key};
   if(slot){
     if(slot.interiorId!==m.interiorId)m.interior=visit?.layout;
     slot.interiorId=m.interiorId;
-    slot.busy=true;slot.worker.postMessage(m);
+    slot.busy=true;slot.request=m;slot.worker.postMessage(m);
   }else{
-    try{const r=mainRenderer({...m,interior:visit?.layout});display({...r,seq:m.seq},generation)}
+    try{const r=mainRenderer({...m,interior:visit?.layout});display({...r,seq:m.seq},generation,m)}
     catch(e){console.error(e);mainRenderer=null;sceneStatus('renderError')}
   }
 }
@@ -1022,4 +1081,12 @@ const initialView=params.get('view');
 setView(initialView && initialView!=='free' && Object.hasOwn(viewNames, initialView) ? initialView : 'iso');
 camera={...goal};
 requestAnimationFrame(tick);
-showEdition('en');
+showEdition(Object.hasOwn(editions,params.get('lang'))?params.get('lang'):'en');
+// Let the rest of the offline runtime initialise before taking the ordinary
+// building entry path. No location or pose from the URL is trusted.
+if(requestedRoom)queueMicrotask(()=>{
+  if(!canSelectBuilding())return;
+  const tile=roomTiles.find(t=>t.room.id===requestedRoom.id);
+  if(tile)openRoomCard(tile.room,requestedRoom,tile.button,false);
+  else enterBuilding(requestedRoom);
+});

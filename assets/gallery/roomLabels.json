@@ -1,0 +1,29 @@
+{
+  "en": {
+    "tapHint": "Tap the map to zoom", "mapHint": "M map · Shift+M destination",
+    "map": "Minimap", "you": "You", "windows": "Windows", "exit": "Door", "light": "Window", "here": "Here", "switch": "Change destination",
+    "enlarge": "Enlarge map", "shrink": "Shrink map", "island": "Stop", "lounge": "Seating", "display": "Display", "desk": "Table",
+    "residence": "Home", "lodging": "Guest room", "exhibition": "Exhibition", "reading": "Reading room",
+    "textiles": "Textiles", "pantry": "Food shop", "botanical": "Plant shop", "dining": "Dining room",
+    "work": "Office", "reception": "Reception", "care": "Clinic", "quiet": "Quiet hall", "utilities": "Facilities",
+    "craft": "Craft shop", "retail": "Shop", "public": "Hall"
+  },
+  "zh-Hans": {
+    "tapHint": "点小地图可放大", "mapHint": "M 地图 · Shift+M 切换目标",
+    "map": "小地图", "you": "位置", "windows": "窗户", "exit": "门口", "light": "窗边", "here": "已到达", "switch": "切换目的地",
+    "enlarge": "放大小地图", "shrink": "缩小地图", "island": "中岛", "lounge": "休息区", "display": "展台", "desk": "长桌",
+    "residence": "住宅", "lodging": "客房", "exhibition": "展厅", "reading": "阅览室",
+    "textiles": "衣料店", "pantry": "食杂铺", "botanical": "花植店", "dining": "餐厅",
+    "work": "办公室", "reception": "接待厅", "care": "诊室", "quiet": "静室", "utilities": "公共设施",
+    "craft": "工艺店", "retail": "商铺", "public": "大厅"
+  },
+  "zh-Hant": {
+    "tapHint": "點小地圖可放大", "mapHint": "M 地圖 · Shift+M 切換目標",
+    "map": "小地圖", "you": "位置", "windows": "窗戶", "exit": "門口", "light": "窗邊", "here": "已抵達", "switch": "切換目的地",
+    "enlarge": "放大小地圖", "shrink": "縮小地圖", "island": "中島", "lounge": "休息區", "display": "展臺", "desk": "長桌",
+    "residence": "住宅", "lodging": "客房", "exhibition": "展廳", "reading": "閱覽室",
+    "textiles": "衣料店", "pantry": "食雜舖", "botanical": "花植店", "dining": "餐廳",
+    "work": "辦公室", "reception": "接待廳", "care": "診室", "quiet": "靜室", "utilities": "公共設施",
+    "craft": "工藝店", "retail": "商舖", "public": "大廳"
+  }
+}

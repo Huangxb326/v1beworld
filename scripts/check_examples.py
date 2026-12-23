@@ -17,8 +17,12 @@ from tempfile import TemporaryDirectory
 
 from shapely.geometry import Point, Polygon
 
+from homepage.catalog import parse_catalog
+from room_space import visit_layout
+
 
 ROOT = Path(__file__).resolve().parents[1]
+WORLDS = ROOT / 'docs' / 'worlds'
 NUMBERS = set(range(1, 101))
 ENTRY = re.compile(r'^(\d+)\. .*?生成 (\d+) × (\d+) 米.*?采用(街区|景观)模式', re.M)
 FILENAME = re.compile(r'v1beworld-.+_(\d{3})\.html')
@@ -36,7 +40,19 @@ class LinkedAssets(HTMLParser):
 
 def catalog(path):
     entries = {}
-    for index, width, height, mode in ENTRY.findall(path.read_text(encoding='utf-8')):
+    text = path.read_text(encoding='utf-8')
+    if path.suffix == '.js':
+        modes = {'street': '街区', 'landscape': '景观'}
+        for world in parse_catalog(text):
+            size, kind = world.get('size'), world.get('kind')
+            if type(size) is not int or size <= 0 or kind not in modes:
+                raise ValueError(f"Invalid size or kind for {world['file']}")
+            entries[int(world['id'])] = size, modes[kind]
+        if not NUMBERS.issubset(entries):
+            raise ValueError('catalog must include worlds 001–100')
+        return entries
+    # Explicit --catalog paths can still point to the original Markdown format.
+    for index, width, height, mode in ENTRY.findall(text):
         number = int(index)
         if number in entries or width != height:
             raise ValueError(f'invalid catalog entry {number:03d}')
@@ -46,17 +62,19 @@ def catalog(path):
     return entries
 
 
-def numbered_pages(directory):
+def numbered_pages(directory, numbers):
     pages = {}
     for path in sorted(directory.glob('*.html')):
+        if path.name == 'index.html':
+            continue
         filename = FILENAME.fullmatch(path.name)
         if not filename:
             raise ValueError(f'{path.name}: expected a numbered VibeWorld HTML')
         number = int(filename[1])
-        if number not in NUMBERS or number in pages:
+        if number not in numbers or number in pages:
             raise ValueError(f'{path.name}: invalid or duplicate number {number:03d}')
         pages[number] = path
-    missing = NUMBERS - pages.keys()
+    missing = numbers - pages.keys()
     if missing:
         raise ValueError('missing previews: ' + ', '.join(f'{number:03d}' for number in sorted(missing)))
     return pages
@@ -74,13 +92,43 @@ def verify_rooms(html, rooms, entrances):
     unique_rooms = {room['id'] for room in rooms}
     if len(rooms) != min(8, len(ids)) or len(unique_rooms) != len(rooms) or not unique_rooms <= ids:
         raise ValueError('room gallery must show up to eight distinct enterable buildings')
+    designs = embedded(html, 'roomDesignData') if 'id="roomDesignData"' in html else {}
     for room in rooms:
-        layout = embedded(html, 'interior-' + room['id'])
+        layout = visit_layout(embedded(html, 'interior-' + room['id']), designs.get(room['id']))
         rings = layout['walkable']
         if (layout['id'] != room['id'] or len(room['at']) != 2
                 or not all(map(isfinite, [*room['at'], room['yaw'], room['pitch']]))
                 or not Polygon(rings[0], rings[1:]).contains(Point(room['at']))):
             raise ValueError(f"invalid room gallery viewpoint for {room['id']}")
+
+
+def verify_room_designs(html, designs, entrances):
+    if not designs or 'id="roomFittings"' not in html:
+        raise ValueError('room designs require the shared renderer')
+    ids = {entry['id'] for entry in entrances}
+    if not set(designs) <= ids:
+        raise ValueError('unknown building in room designs')
+    vocabularies = embedded(html, 'roomLabels')
+    for key in ids:
+        layout = embedded(html, 'interior-' + key)
+        if layout['stage'] not in ('furniture', 'finish', 'complete'):
+            continue
+        design = designs.get(key, {})
+        if (len(design.get('items', [])) != len(layout['furniture'])
+                or not set(layout['finish']) <= set(design.get('finish', {}))
+                or design.get('theme') not in range(4)
+                or any(design.get('use') not in vocabularies[lang] for lang in ('en', 'zh-Hans', 'zh-Hant'))):
+            raise ValueError(f'incomplete interior design for {key}')
+        if design.get('extension'):
+            live = visit_layout(layout, design)
+            rings = live['walkable']
+            floor = Polygon(rings[0], rings[1:])
+            goals = [layout['door']['inside'], *layout['goals'], *layout['windowGoals'],
+                     *[p['at'] for p in live['stops']]]
+            if (not floor.is_valid or not all(floor.covers(Point(p)) for p in goals)
+                    or any(floor.distance(Polygon(p['ring'])) < .25
+                           for p in design['extension']['furniture'])):
+                raise ValueError(f'bad clearance in extended interior {key}')
 
 
 def verify(path, size, mode):
@@ -90,6 +138,13 @@ def verify(path, size, mode):
     editions = embedded(html, 'editions')
     projection = embedded(html, 'projectionData')
     rooms = embedded(html, 'roomGalleryData')
+    if 'id="roomDesignData"' in html:
+        verify_room_designs(html, embedded(html, 'roomDesignData'), embedded(html, 'interiorIndex'))
+    if 'id="roomTourData"' in html:
+        tour = embedded(html, 'roomTourData')
+        if [r['id'] for r in tour] != [r['id'] for r in rooms]:
+            raise ValueError('indoor tour changed the archived buildings')
+        verify_rooms(html, tour, embedded(html, 'interiorIndex'))
     landscape = 'id="nature"' in html
     if (city.get('brand') != 'v1beworld' or set(editions) != {'en', 'zh-Hans', 'zh-Hant'}
             or not projection or 'id="languageSelect"' not in html):
@@ -138,19 +193,19 @@ def check_webkit(pages, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--id', type=int, action='append', metavar='NUMBER', help='repeat to check selected pages (default all 100)')
-    parser.add_argument('--preview-dir', type=Path, default=ROOT / 'preview')
-    parser.add_argument('--catalog', type=Path, default=ROOT / 'v1beworld-100-prompts.md')
+    parser.add_argument('--preview-dir', type=Path, default=WORLDS)
+    parser.add_argument('--catalog', type=Path, default=WORLDS / 'catalog-data.js')
     parser.add_argument('--out', type=Path, default=ROOT / 'temp_result' / 'acceptance', help='directory for temporary WebKit output')
     parser.add_argument('--webkit', action='store_true', help='render selected pages in macOS WebKit with HTTP(S) blocked')
     args = parser.parse_args()
-    ids = sorted(set(args.id) if args.id else NUMBERS)
-    if any(number not in NUMBERS for number in ids):
-        parser.error('--id must be in the range 001–100')
     if args.webkit and (sys.platform != 'darwin' or not shutil.which('xcrun')):
         parser.error('--webkit requires the macOS Swift command-line tools')
     try:
         entries = catalog(args.catalog)
-        pages = numbered_pages(args.preview_dir.resolve())
+        ids = sorted(set(args.id) if args.id else entries)
+        if any(number not in entries for number in ids):
+            parser.error('--id must match a world in the catalog')
+        pages = numbered_pages(args.preview_dir.resolve(), entries.keys())
         counts = Counter()
         for number in ids:
             size, mode = entries[number]

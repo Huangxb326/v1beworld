@@ -113,8 +113,8 @@ and draws buildings as mapped volumes, surveyed models or site-specific add-ons.
 5. **Write `work/city.json`.** Use the [configuration reference](city-json.md) for shared fields. The release
    previews illustrate the treatment of different landforms.
 
-   - [008 Duoyishu](../preview/v1beworld-duoyishu-rice-terraces_008.html) shows terraces.
-   - [099 Perito Moreno](../preview/v1beworld-perito-moreno-glacier-ice-front_099.html) shows a dated ice-front reconstruction.
+   - [008 Duoyishu](../docs/worlds/v1beworld-duoyishu-rice-terraces_008.html) shows terraces.
+   - [099 Perito Moreno](../docs/worlds/v1beworld-perito-moreno-glacier-ice-front_099.html) shows a dated ice-front reconstruction.
 
    What is different from a city's city.json (everything else, such as `name`, `region`, `seasons`, `months`,
    `cameras`, `views`, `legend`, `notes` and `credits`, works as in `references/city-json.md`):

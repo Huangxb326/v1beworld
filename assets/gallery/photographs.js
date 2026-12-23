@@ -171,8 +171,7 @@ function createGalleryPhotographer(getEngine, {phone = false} = {}) {
           const index = document.getElementById('interiorIndex');
           meshIds = new Map(JSON.parse(index?.textContent || '[]').map(entry => [entry.id, entry.meshId]));
         }
-        const layout = JSON.parse(document.getElementById('interior-' + id).textContent);
-        layout.meshId = meshIds.get(id);
+        const layout = visitLayout(id, meshIds.get(id));
         const radians = yaw * Math.PI / 180;
         const walker = {p: at, d: [-Math.cos(radians), -Math.sin(radians)],
           z: layout.floor + (layout.groundOffset || 0), walked: 0};

@@ -2,6 +2,8 @@ const CATALOG_WORLDS = [
   {
     "id": "001",
     "file": "v1beworld-jingshan-park-beijing_001.html",
+    "center": [116.390403, 39.923442],
+    "stills": true,
     "size": 300,
     "kind": "landscape",
     "region": "asia-pacific",
@@ -12,6 +14,8 @@ const CATALOG_WORLDS = [
   {
     "id": "002",
     "file": "v1beworld-shanghai-zhapu-road-bridge_002.html",
+    "center": [121.48333, 31.24611],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "asia-pacific",
@@ -22,6 +26,8 @@ const CATALOG_WORLDS = [
   {
     "id": "003",
     "file": "v1beworld-sun-yat-sen-university-zhuhai-campus_003.html",
+    "center": [113.584205, 22.34735],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "asia-pacific",
@@ -32,6 +38,8 @@ const CATALOG_WORLDS = [
   {
     "id": "004",
     "file": "v1beworld-tai-o-sun-ki-bridge_004.html",
+    "center": [113.8639139, 22.2555861],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "asia-pacific",
@@ -42,6 +50,8 @@ const CATALOG_WORLDS = [
   {
     "id": "005",
     "file": "v1beworld-lilau-square-macao_005.html",
+    "center": [113.5349806, 22.1883694],
+    "stills": true,
     "size": 200,
     "kind": "street",
     "region": "asia-pacific",
@@ -52,6 +62,8 @@ const CATALOG_WORLDS = [
   {
     "id": "006",
     "file": "v1beworld-pingyao-market-tower_006.html",
+    "center": [112.17889, 37.20361],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "asia-pacific",
@@ -62,6 +74,8 @@ const CATALOG_WORLDS = [
   {
     "id": "007",
     "file": "v1beworld-moon-pond-hongcun_007.html",
+    "center": [117.9844, 30.00556],
+    "stills": true,
     "size": 200,
     "kind": "street",
     "region": "asia-pacific",
@@ -72,6 +86,8 @@ const CATALOG_WORLDS = [
   {
     "id": "008",
     "file": "v1beworld-duoyishu-rice-terraces_008.html",
+    "center": [102.79595, 23.09235],
+    "stills": true,
     "size": 400,
     "kind": "landscape",
     "region": "asia-pacific",
@@ -82,6 +98,8 @@ const CATALOG_WORLDS = [
   {
     "id": "009",
     "file": "v1beworld-otaru-canal-at-asakusabashi_009.html",
+    "center": [141.00325, 43.1982],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "asia-pacific",
@@ -92,6 +110,8 @@ const CATALOG_WORLDS = [
   {
     "id": "010",
     "file": "v1beworld-tsumago-waki-honjin-okuya_010.html",
+    "center": [137.59565, 35.57766],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "asia-pacific",
@@ -102,6 +122,8 @@ const CATALOG_WORLDS = [
   {
     "id": "011",
     "file": "v1beworld-gamcheon-culture-village_011.html",
+    "center": [129.01027, 35.09806],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "asia-pacific",
@@ -112,6 +134,8 @@ const CATALOG_WORLDS = [
   {
     "id": "012",
     "file": "v1beworld-cheonggyecheon-cheonggye-plaza_012.html",
+    "center": [126.979125, 37.569118],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "asia-pacific",
@@ -122,6 +146,8 @@ const CATALOG_WORLDS = [
   {
     "id": "013",
     "file": "v1beworld-gandantegchinlen-monastery-ulaanbaatar_013.html",
+    "center": [106.895, 47.92348],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "asia-pacific",
@@ -132,6 +158,8 @@ const CATALOG_WORLDS = [
   {
     "id": "014",
     "file": "v1beworld-hoi-an-japanese-covered-bridge_014.html",
+    "center": [108.32601, 15.87707],
+    "stills": true,
     "size": 200,
     "kind": "street",
     "region": "asia-pacific",
@@ -142,6 +170,8 @@ const CATALOG_WORLDS = [
   {
     "id": "015",
     "file": "v1beworld-tha-tien-pier-bangkok_015.html",
+    "center": [100.49052, 13.74578],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "asia-pacific",
@@ -152,6 +182,8 @@ const CATALOG_WORLDS = [
   {
     "id": "016",
     "file": "v1beworld-ceking-rice-terraces_016.html",
+    "center": [115.28005, -8.43353],
+    "stills": true,
     "size": 350,
     "kind": "landscape",
     "region": "asia-pacific",
@@ -162,6 +194,8 @@ const CATALOG_WORLDS = [
   {
     "id": "017",
     "file": "v1beworld-chew-jetty-george-town_017.html",
+    "center": [100.34049, 5.41206],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "asia-pacific",
@@ -172,6 +206,8 @@ const CATALOG_WORLDS = [
   {
     "id": "018",
     "file": "v1beworld-sultan-mosque_018.html",
+    "center": [103.85919, 1.30217],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "asia-pacific",
@@ -182,6 +218,8 @@ const CATALOG_WORLDS = [
   {
     "id": "019",
     "file": "v1beworld-ta-prohm-angkor_019.html",
+    "center": [103.88915, 13.43485],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "asia-pacific",
@@ -192,6 +230,8 @@ const CATALOG_WORLDS = [
   {
     "id": "020",
     "file": "v1beworld-dashashwamedh-ghat_020.html",
+    "center": [83.01055, 25.30696],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "asia-pacific",
@@ -202,6 +242,8 @@ const CATALOG_WORLDS = [
   {
     "id": "021",
     "file": "v1beworld-nyatapola-temple-bhaktapur_021.html",
+    "center": [85.4293, 27.6714],
+    "stills": true,
     "size": 200,
     "kind": "street",
     "region": "asia-pacific",
@@ -212,6 +254,8 @@ const CATALOG_WORLDS = [
   {
     "id": "022",
     "file": "v1beworld-galle-lighthouse_022.html",
+    "center": [80.219361, 6.024556],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "asia-pacific",
@@ -222,6 +266,8 @@ const CATALOG_WORLDS = [
   {
     "id": "023",
     "file": "v1beworld-dove-lake-boatshed-tasmania_023.html",
+    "center": [145.95947, -41.65361],
+    "stills": true,
     "size": 350,
     "kind": "landscape",
     "region": "asia-pacific",
@@ -232,6 +278,8 @@ const CATALOG_WORLDS = [
   {
     "id": "024",
     "file": "v1beworld-waiotapu-champagne-pool_024.html",
+    "center": [176.36891, -38.35892],
+    "stills": true,
     "size": 250,
     "kind": "landscape",
     "region": "asia-pacific",
@@ -242,6 +290,8 @@ const CATALOG_WORLDS = [
   {
     "id": "025",
     "file": "v1beworld-sacred-heart-church-levuka_025.html",
+    "center": [178.83417, -17.68222],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "asia-pacific",
@@ -252,6 +302,8 @@ const CATALOG_WORLDS = [
   {
     "id": "026",
     "file": "v1beworld-nederwaard-museum-windmill_026.html",
+    "center": [4.63997, 51.88339],
+    "stills": true,
     "size": 350,
     "kind": "landscape",
     "region": "europe",
@@ -262,6 +314,8 @@ const CATALOG_WORLDS = [
   {
     "id": "027",
     "file": "v1beworld-rozenhoedkaai-bruges_027.html",
+    "center": [3.2277, 51.20665],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "europe",
@@ -272,6 +326,8 @@ const CATALOG_WORLDS = [
   {
     "id": "028",
     "file": "v1beworld-edinburgh-west-bow_028.html",
+    "center": [-3.19445, 55.94756],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "europe",
@@ -282,6 +338,8 @@ const CATALOG_WORLDS = [
   {
     "id": "029",
     "file": "v1beworld-central-piazza-portmeirion_029.html",
+    "center": [-4.09877, 52.91322],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "europe",
@@ -292,6 +350,8 @@ const CATALOG_WORLDS = [
   {
     "id": "030",
     "file": "v1beworld-o-brien-s-tower_030.html",
+    "center": [-9.430536, 52.973011],
+    "stills": true,
     "size": 350,
     "kind": "landscape",
     "region": "europe",
@@ -302,6 +362,8 @@ const CATALOG_WORLDS = [
   {
     "id": "031",
     "file": "v1beworld-reynisfjara_031.html",
+    "center": [-19.04218, 63.4031],
+    "stills": true,
     "size": 400,
     "kind": "landscape",
     "region": "europe",
@@ -312,6 +374,8 @@ const CATALOG_WORLDS = [
   {
     "id": "032",
     "file": "v1beworld-flydalsjuvet_032.html",
+    "center": [7.22319, 62.08954],
+    "stills": true,
     "size": 300,
     "kind": "landscape",
     "region": "europe",
@@ -322,6 +386,8 @@ const CATALOG_WORLDS = [
   {
     "id": "033",
     "file": "v1beworld-turning-torso-malm_033.html",
+    "center": [12.97643, 55.61326],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "europe",
@@ -332,6 +398,8 @@ const CATALOG_WORLDS = [
   {
     "id": "034",
     "file": "v1beworld-king-s-gate_034.html",
+    "center": [24.98995, 60.1396],
+    "stills": true,
     "size": 200,
     "kind": "street",
     "region": "europe",
@@ -342,6 +410,8 @@ const CATALOG_WORLDS = [
   {
     "id": "035",
     "file": "v1beworld-jelling-mounds-and-church_035.html",
+    "center": [9.419687, 55.756713],
+    "stills": true,
     "size": 350,
     "kind": "landscape",
     "region": "europe",
@@ -352,6 +422,8 @@ const CATALOG_WORLDS = [
   {
     "id": "036",
     "file": "v1beworld-castildetierra_036.html",
+    "center": [-1.515807, 42.210198],
+    "stills": true,
     "size": 300,
     "kind": "landscape",
     "region": "europe",
@@ -362,6 +434,8 @@ const CATALOG_WORLDS = [
   {
     "id": "037",
     "file": "v1beworld-porte-du-roy-mont-saint-michel_037.html",
+    "center": [-1.51056, 48.63543],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "europe",
@@ -372,6 +446,8 @@ const CATALOG_WORLDS = [
   {
     "id": "038",
     "file": "v1beworld-blast-furnace-5_038.html",
+    "center": [6.78082, 51.4803],
+    "stills": true,
     "size": 400,
     "kind": "street",
     "region": "europe",
@@ -382,6 +458,8 @@ const CATALOG_WORLDS = [
   {
     "id": "039",
     "file": "v1beworld-bastei-bridge_039.html",
+    "center": [14.0734, 50.961819],
+    "stills": true,
     "size": 300,
     "kind": "landscape",
     "region": "europe",
@@ -392,6 +470,8 @@ const CATALOG_WORLDS = [
   {
     "id": "040",
     "file": "v1beworld-aare-gorge-west-entrance_040.html",
+    "center": [8.2054, 46.71987],
+    "stills": true,
     "size": 300,
     "kind": "landscape",
     "region": "europe",
@@ -402,6 +482,8 @@ const CATALOG_WORLDS = [
   {
     "id": "041",
     "file": "v1beworld-market-square-hallstatt_041.html",
+    "center": [13.64925, 47.5624],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "europe",
@@ -412,6 +494,8 @@ const CATALOG_WORLDS = [
   {
     "id": "042",
     "file": "v1beworld-nusle-stairs_042.html",
+    "center": [14.436, 50.068998],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "europe",
@@ -422,6 +506,8 @@ const CATALOG_WORLDS = [
   {
     "id": "043",
     "file": "v1beworld-the-gda-sk-crane_043.html",
+    "center": [18.6575, 54.35056],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "europe",
@@ -432,6 +518,8 @@ const CATALOG_WORLDS = [
   {
     "id": "044",
     "file": "v1beworld-budapest-szell-kalman-ter_044.html",
+    "center": [19.0244, 47.507],
+    "stills": true,
     "size": 400,
     "kind": "street",
     "region": "europe",
@@ -442,6 +530,8 @@ const CATALOG_WORLDS = [
   {
     "id": "045",
     "file": "v1beworld-pile-gate-dubrovnik_045.html",
+    "center": [18.10714, 42.6418],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "europe",
@@ -452,6 +542,8 @@ const CATALOG_WORLDS = [
   {
     "id": "046",
     "file": "v1beworld-santa-maria-gate_046.html",
+    "center": [12.11243, 42.62743],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "europe",
@@ -462,6 +554,8 @@ const CATALOG_WORLDS = [
   {
     "id": "047",
     "file": "v1beworld-mirador-de-san-nicol-s_047.html",
+    "center": [-3.59253, 37.18124],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "europe",
@@ -472,6 +566,8 @@ const CATALOG_WORLDS = [
   {
     "id": "048",
     "file": "v1beworld-amarante-sao-goncalo-bridge_048.html",
+    "center": [-8.07814, 41.26902],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "europe",
@@ -482,6 +578,8 @@ const CATALOG_WORLDS = [
   {
     "id": "049",
     "file": "v1beworld-bled-castle_049.html",
+    "center": [14.10061, 46.3696],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "europe",
@@ -492,6 +590,8 @@ const CATALOG_WORLDS = [
   {
     "id": "050",
     "file": "v1beworld-rope-street_050.html",
+    "center": [25.58858, 45.63965],
+    "stills": true,
     "size": 200,
     "kind": "street",
     "region": "europe",
@@ -502,6 +602,8 @@ const CATALOG_WORLDS = [
   {
     "id": "051",
     "file": "v1beworld-bab-el-onsar-chefchaouen_051.html",
+    "center": [-5.25748, 35.17077],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "africa",
@@ -512,6 +614,8 @@ const CATALOG_WORLDS = [
   {
     "id": "052",
     "file": "v1beworld-sidi-bou-said-cafe-des-nattes_052.html",
+    "center": [10.34831, 36.87114],
+    "stills": true,
     "size": 200,
     "kind": "street",
     "region": "africa",
@@ -522,6 +626,8 @@ const CATALOG_WORLDS = [
   {
     "id": "053",
     "file": "v1beworld-gharb-soheil-nubian-village-aswan_053.html",
+    "center": [32.8645, 24.0637],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "africa",
@@ -532,6 +638,8 @@ const CATALOG_WORLDS = [
   {
     "id": "054",
     "file": "v1beworld-house-of-slaves_054.html",
+    "center": [-17.39722, 14.66778],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "africa",
@@ -542,6 +650,8 @@ const CATALOG_WORLDS = [
   {
     "id": "055",
     "file": "v1beworld-elmina-castle_055.html",
+    "center": [-1.34832, 5.08279],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "africa",
@@ -552,6 +662,8 @@ const CATALOG_WORLDS = [
   {
     "id": "056",
     "file": "v1beworld-ganvie-floating-market_056.html",
+    "center": [2.4167, 6.4667],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "africa",
@@ -562,6 +674,8 @@ const CATALOG_WORLDS = [
   {
     "id": "057",
     "file": "v1beworld-church-of-saint-george-lalibela_057.html",
+    "center": [39.04113, 12.03174],
+    "stills": true,
     "size": 200,
     "kind": "landscape",
     "region": "africa",
@@ -572,6 +686,8 @@ const CATALOG_WORLDS = [
   {
     "id": "058",
     "file": "v1beworld-fort-jesus-seaward-wall_058.html",
+    "center": [39.6801, -4.06254],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "africa",
@@ -582,6 +698,8 @@ const CATALOG_WORLDS = [
   {
     "id": "059",
     "file": "v1beworld-forodhani-gardens_059.html",
+    "center": [39.18866, -6.16115],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "africa",
@@ -592,6 +710,8 @@ const CATALOG_WORLDS = [
   {
     "id": "060",
     "file": "v1beworld-nyanza-kings-palace-museum_060.html",
+    "center": [29.74007, -2.3604],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "africa",
@@ -602,6 +722,8 @@ const CATALOG_WORLDS = [
   {
     "id": "061",
     "file": "v1beworld-deadvlei-namib-desert_061.html",
+    "center": [15.29335, -24.75988],
+    "stills": true,
     "size": 400,
     "kind": "landscape",
     "region": "africa",
@@ -612,6 +734,8 @@ const CATALOG_WORLDS = [
   {
     "id": "062",
     "file": "v1beworld-wale-and-chiappini-streets_062.html",
+    "center": [18.41454, -33.92073],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "africa",
@@ -622,6 +746,8 @@ const CATALOG_WORLDS = [
   {
     "id": "063",
     "file": "v1beworld-devil-s-cataract_063.html",
+    "center": [25.84764, -17.92264],
+    "stills": true,
     "size": 400,
     "kind": "landscape",
     "region": "africa",
@@ -632,6 +758,8 @@ const CATALOG_WORLDS = [
   {
     "id": "064",
     "file": "v1beworld-reunion-pas-de-bellecombe-jacob_064.html",
+    "center": [55.6897, -21.2227],
+    "stills": true,
     "size": 350,
     "kind": "landscape",
     "region": "africa",
@@ -642,6 +770,8 @@ const CATALOG_WORLDS = [
   {
     "id": "065",
     "file": "v1beworld-window-of-isalo-ranohira_065.html",
+    "center": [45.30868, -22.64116],
+    "stills": true,
     "size": 250,
     "kind": "landscape",
     "region": "africa",
@@ -652,6 +782,8 @@ const CATALOG_WORLDS = [
   {
     "id": "066",
     "file": "v1beworld-zinciriye-madrasa_066.html",
+    "center": [40.73986, 37.31417],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "west-central-asia",
@@ -662,6 +794,8 @@ const CATALOG_WORLDS = [
   {
     "id": "067",
     "file": "v1beworld-orbeliani-baths_067.html",
+    "center": [44.81022, 41.68762],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "west-central-asia",
@@ -672,6 +806,8 @@ const CATALOG_WORLDS = [
   {
     "id": "068",
     "file": "v1beworld-garni-temple_068.html",
+    "center": [44.73031, 40.11196],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "west-central-asia",
@@ -682,6 +818,8 @@ const CATALOG_WORLDS = [
   {
     "id": "069",
     "file": "v1beworld-the-treasury-and-the-siq-petra_069.html",
+    "center": [35.45207, 30.32208],
+    "stills": true,
     "size": 300,
     "kind": "landscape",
     "region": "west-central-asia",
@@ -692,6 +830,8 @@ const CATALOG_WORLDS = [
   {
     "id": "070",
     "file": "v1beworld-misfah-old-house_070.html",
+    "center": [57.31235, 23.1398],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "west-central-asia",
@@ -702,6 +842,8 @@ const CATALOG_WORLDS = [
   {
     "id": "071",
     "file": "v1beworld-amir-chakhmaq-square_071.html",
+    "center": [54.36936, 31.89374],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "west-central-asia",
@@ -712,6 +854,8 @@ const CATALOG_WORLDS = [
   {
     "id": "072",
     "file": "v1beworld-jeddah-bab-makkah_072.html",
+    "center": [39.19222, 21.48531],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "west-central-asia",
@@ -722,6 +866,8 @@ const CATALOG_WORLDS = [
   {
     "id": "073",
     "file": "v1beworld-al-fahidi-historical-district-dubai_073.html",
+    "center": [55.30074, 25.26412],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "west-central-asia",
@@ -732,6 +878,8 @@ const CATALOG_WORLDS = [
   {
     "id": "074",
     "file": "v1beworld-registan-square_074.html",
+    "center": [66.97556, 39.65472],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "west-central-asia",
@@ -742,6 +890,8 @@ const CATALOG_WORLDS = [
   {
     "id": "075",
     "file": "v1beworld-charyn-canyon-valley-of-castles_075.html",
+    "center": [79.06843, 43.35328],
+    "stills": true,
     "size": 400,
     "kind": "landscape",
     "region": "west-central-asia",
@@ -752,6 +902,8 @@ const CATALOG_WORLDS = [
   {
     "id": "076",
     "file": "v1beworld-granville-island-public-market_076.html",
+    "center": [-123.13479, 49.27263],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "americas",
@@ -762,6 +914,8 @@ const CATALOG_WORLDS = [
   {
     "id": "077",
     "file": "v1beworld-breakneck-steps-qu-bec_077.html",
+    "center": [-71.2035542, 46.8127975],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "americas",
@@ -772,6 +926,8 @@ const CATALOG_WORLDS = [
   {
     "id": "078",
     "file": "v1beworld-bow-falls_078.html",
+    "center": [-115.56055, 51.1667],
+    "stills": true,
     "size": 350,
     "kind": "landscape",
     "region": "americas",
@@ -782,6 +938,8 @@ const CATALOG_WORLDS = [
   {
     "id": "079",
     "file": "v1beworld-boott-cotton-mills_079.html",
+    "center": [-71.3071, 42.64787],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "americas",
@@ -792,6 +950,8 @@ const CATALOG_WORLDS = [
   {
     "id": "080",
     "file": "v1beworld-san-francisco-lombard-street_080.html",
+    "center": [-122.41875, 37.8021],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "americas",
@@ -802,6 +962,8 @@ const CATALOG_WORLDS = [
   {
     "id": "081",
     "file": "v1beworld-interdune-boardwalk-white-sands_081.html",
+    "center": [-106.23869, 32.79516],
+    "stills": true,
     "size": 300,
     "kind": "landscape",
     "region": "americas",
@@ -812,6 +974,8 @@ const CATALOG_WORLDS = [
   {
     "id": "082",
     "file": "v1beworld-french-market-sheds_082.html",
+    "center": [-90.05918, 29.96008],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "americas",
@@ -822,6 +986,8 @@ const CATALOG_WORLDS = [
   {
     "id": "083",
     "file": "v1beworld-jard-n-de-la-uni-n_083.html",
+    "center": [-101.25283, 21.0158],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "americas",
@@ -832,6 +998,8 @@ const CATALOG_WORLDS = [
   {
     "id": "084",
     "file": "v1beworld-chichen-itza-kukulkan-temple_084.html",
+    "center": [-88.56861, 20.68289],
+    "stills": true,
     "size": 300,
     "kind": "landscape",
     "region": "americas",
@@ -842,6 +1010,8 @@ const CATALOG_WORLDS = [
   {
     "id": "085",
     "file": "v1beworld-parque-central-antigua-guatemala_085.html",
+    "center": [-90.73396, 14.55676],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "americas",
@@ -852,6 +1022,8 @@ const CATALOG_WORLDS = [
   {
     "id": "086",
     "file": "v1beworld-the-split_086.html",
+    "center": [-88.02413, 17.75004],
+    "stills": true,
     "size": 300,
     "kind": "landscape",
     "region": "americas",
@@ -862,6 +1034,8 @@ const CATALOG_WORLDS = [
   {
     "id": "087",
     "file": "v1beworld-po-s-crater-rim_087.html",
+    "center": [-84.23271, 10.19098],
+    "stills": true,
     "size": 350,
     "kind": "landscape",
     "region": "americas",
@@ -872,6 +1046,8 @@ const CATALOG_WORLDS = [
   {
     "id": "088",
     "file": "v1beworld-miraflores-locks_088.html",
+    "center": [-79.5916, 8.99713],
+    "stills": true,
     "size": 400,
     "kind": "street",
     "region": "americas",
@@ -882,6 +1058,8 @@ const CATALOG_WORLDS = [
   {
     "id": "089",
     "file": "v1beworld-plaza-vieja-havana_089.html",
+    "center": [-82.35006, 23.13608],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "americas",
@@ -892,6 +1070,8 @@ const CATALOG_WORLDS = [
   {
     "id": "090",
     "file": "v1beworld-san-juan-bautista-cathedral_090.html",
+    "center": [-66.11805, 18.46569],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "americas",
@@ -902,6 +1082,8 @@ const CATALOG_WORLDS = [
   {
     "id": "091",
     "file": "v1beworld-queen-emma-bridge-and-handelskade_091.html",
+    "center": [-68.93502, 12.1061],
+    "stills": true,
     "size": 350,
     "kind": "street",
     "region": "americas",
@@ -912,6 +1094,8 @@ const CATALOG_WORLDS = [
   {
     "id": "092",
     "file": "v1beworld-dominica-trafalgar-falls_092.html",
+    "center": [-61.33419, 15.32725],
+    "stills": true,
     "size": 400,
     "kind": "landscape",
     "region": "americas",
@@ -922,6 +1106,8 @@ const CATALOG_WORLDS = [
   {
     "id": "093",
     "file": "v1beworld-largo-do-pelourinho-salvador_093.html",
+    "center": [-38.50833, -12.9715],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "americas",
@@ -932,6 +1118,8 @@ const CATALOG_WORLDS = [
   {
     "id": "094",
     "file": "v1beworld-sugarloaf-summit-cable-car-station_094.html",
+    "center": [-43.15677, -22.94943],
+    "stills": true,
     "size": 350,
     "kind": "landscape",
     "region": "americas",
@@ -942,6 +1130,8 @@ const CATALOG_WORLDS = [
   {
     "id": "095",
     "file": "v1beworld-temple-of-the-sun-machu-picchu_095.html",
+    "center": [-72.54475, -13.16394],
+    "stills": true,
     "size": 300,
     "kind": "landscape",
     "region": "americas",
@@ -952,6 +1142,8 @@ const CATALOG_WORLDS = [
   {
     "id": "096",
     "file": "v1beworld-valparaiso-reina-victoria-funicular_096.html",
+    "center": [-71.62651, -33.04404],
+    "stills": true,
     "size": 250,
     "kind": "street",
     "region": "americas",
@@ -962,6 +1154,8 @@ const CATALOG_WORLDS = [
   {
     "id": "097",
     "file": "v1beworld-plaza-de-san-francisco-quito_097.html",
+    "center": [-78.51487, -0.22071],
+    "stills": true,
     "size": 300,
     "kind": "street",
     "region": "americas",
@@ -972,6 +1166,8 @@ const CATALOG_WORLDS = [
   {
     "id": "098",
     "file": "v1beworld-incahuasi-salt-flat-edge_098.html",
+    "center": [-67.62412, -20.2421],
+    "stills": true,
     "size": 400,
     "kind": "landscape",
     "region": "americas",
@@ -982,6 +1178,8 @@ const CATALOG_WORLDS = [
   {
     "id": "099",
     "file": "v1beworld-perito-moreno-glacier-ice-front_099.html",
+    "center": [-73.0472384, -50.4715626],
+    "stills": true,
     "size": 400,
     "kind": "landscape",
     "region": "americas",
@@ -992,6 +1190,8 @@ const CATALOG_WORLDS = [
   {
     "id": "100",
     "file": "v1beworld-guatape-el-penon_100.html",
+    "center": [-75.1793, 6.21943],
+    "stills": true,
     "size": 350,
     "kind": "landscape",
     "region": "americas",

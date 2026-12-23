@@ -2,7 +2,12 @@
 
 Generate a real street, harbour, neighbourhood or landscape as a single interactive HTML page. VibeWorld uses
 OpenStreetMap for the place, elevation for the ground, and local research for architecture, nature and seasons.
-The finished file opens offline in the v14 atlas, with an English, Simplified Chinese and Traditional Chinese interface.
+Open the file offline to watch a short film, explore the map or walk through a building. The interface supports
+English, Simplified Chinese and Traditional Chinese.
+
+[Explore 100 worlds](https://huangxb326.github.io/v1beworld/) · [Browse the atlas](https://huangxb326.github.io/v1beworld/worlds/) · [Read the skill](SKILL.md)
+
+## Install the skill
 
 To use the skill in Codex or Claude Code, place `SKILL.md`, `LICENSE`, `README.md`, `scripts/`, `assets/` and `references/`
 in a folder named `v1beworld` in your skills directory. Read [SKILL.md](SKILL.md) for the workflow. The original
@@ -21,7 +26,9 @@ python -B scripts/world.py build --work temp_result/tai-o --out v1beworld-tai-o.
 
 Prepare writes the map extract, the final square and its street geometry. Write a researched `city.json` in the working directory before building. See [city configuration](references/city-json.md)
 and supply `--landmarks` for hand-built landmarks.
-Street builds generate walkable interiors by default. The gallery selects up to eight of this scene’s buildings. Opening the page renders their photographs locally. Switching between Realistic 3D and Illustration keeps the rooms and camera angles aligned. Select a photograph to enter its room at that viewpoint. Use `--no-interiors` to omit them. A street scene can include water, forest, cliffs, fields and a resolved waterfall
+Interactive builds open in Cinema. Use **Play film** or append `?film=1` to open a short sequence paced to the actual subject. Drag to take control or use the camera to save a postcard. **Atlas** returns to the full model, references and exploration tools. You can set [the starting mode and shot order](references/city-json.md#cinema) in the gallery configuration.
+
+Street builds generate walkable interiors by default. The gallery selects up to eight of this scene’s buildings. Opening the atlas renders their photographs locally. Switching between Realistic 3D and Illustration keeps the rooms and camera angles aligned. Select a photograph to enter its room at that viewpoint. Use WASD to move and drag to look. A live minimap opens as you enter. Select it to zoom, click the distance row or use Shift+M to change destinations, and press M to hide or show it. The [interior guide](references/interiors.md#revisit-an-exported-street) covers direct links and upgrading existing scenes. Use `--no-interiors` to omit them. A street scene can include water, forest, cliffs, fields and a resolved waterfall
 on the same ground surface as the buildings.
 
 Online place lookup tries Nominatim and Photon. If the Overpass servers cannot supply a complete extract, preparation
@@ -41,29 +48,50 @@ Use a landscape configuration and `--focus landscape` when terrain is the primar
 
 ## Explore VibeWorld
 
-[Open the interactive VibeWorld gallery](https://huangxb326.github.io/v1beworld/).
+Open [the homepage](docs/index.html) from a full checkout or serve the `docs/` folder as a static site.
+Choose a world from the reel, search the atlas or select a place on the globe. Switch camera angles,
+enter the scene or open the full atlas to explore the available views and rooms. You can also open
+any of the [100 numbered HTML files](docs/worlds/) on its own.
 
-The project homepage features ten selected scenes. [Browse all 100 worlds](https://huangxb326.github.io/v1beworld/worlds/)
-or download a scene file from [the offline collection](docs/worlds/) and open it in a browser.
+The [homepage guide](scripts/homepage/README.md) covers adding a world and updating the preview player.
+Generating a new world with the skill requires only the installation files listed above.
+
+### Tai O after dark
+
+Open the [standalone Tai O scene](docs/tai-o/index.html) locally and choose **沿河导览** to follow the
+walk from Sun Ki Bridge into a stilt house. Enable sound with the speaker button. The wand previews
+weather and lighting commands locally. **图鉴** opens the three-language atlas and its room gallery.
+
+The [original daytime scene](docs/worlds/v1beworld-tai-o-sun-ki-bridge_004.html) is also available in the atlas.
 
 ### Local catalog checks
 
-The full developer catalog uses `v1beworld-100-prompts.md` and the numbered HTML files in `preview/`.
-In a development workspace with both inputs, run the catalog check or the macOS WebKit check:
+Run these checks from the full repository. They use the public catalog in `docs/worlds/` and work offline.
 
 ```bash
 python -B scripts/check_examples.py
-python -B scripts/check_examples.py --webkit --id 004 --id 044
+python -B tests/test_homepage.py
 ```
 
-The catalog check verifies numbering, plot sizes, rendering modes, elevations and room viewpoints.
-WebKit blocks external resource requests and checks the views and available rooms. Without `--id`, it runs
-against all 100 pages. Temporary browser output goes to `temp_result/acceptance/` and is removed after use.
+The first command checks all 100 scenes for consistent numbering, plot sizes, rendering modes, elevations
+and room viewpoints. The second checks homepage links, localized entries and the embedded player.
+On macOS, `python -B scripts/check_examples.py --webkit --id 004 --id 044` opens the selected files in WebKit
+with external requests blocked. Omit the IDs to check all worlds.
+
+## Reframe archived scenes
+
+The street and landscape builders share the same camera compiler and player. You can also upgrade a set of trusted interactive v14 pages without fetching map data or regenerating their rooms.
+
+```bash
+python -B scripts/reframe.py docs/worlds/*_???.html --out temp_result/cinema/worlds
+python -B scripts/check_examples.py --preview-dir temp_result/cinema/worlds
+```
+
+Each output HTML is independently portable. The published catalog stays in place. The [cinema guide](references/cinema.md) covers camera selection, portrait framing, condition changes and PNG export. Its offline screening room includes matched comparisons and a filmstrip in playback order.
 
 ## Development tests
 
-In the original development workspace, use the Conda environment `b1n` and keep test output under `temp_result/`.
-Run Git or install software in that workspace only when explicitly authorized by the workspace owner.
+Run from the repository root with the dependencies listed above. Use Node 22+ for the player and navigation checks.
 
 The offline suite generates small map and elevation inputs to check road and footway grading, stairs, crossings,
 terrain shaping, and indoor and outdoor navigation.
@@ -71,6 +99,10 @@ terrain shaping, and indoor and outdoor navigation.
 ```bash
 mkdir -p "$PWD/temp_result/regression/tmp"
 TMPDIR="$PWD/temp_result/regression/tmp" python -B -m unittest discover -s tests -v
+node tests/check_cinema.mjs
+node tests/check_room_guide.mjs
+node tests/check_room_navigation.mjs docs/worlds/*_???.html
+node tests/check_room_rendering.mjs docs/worlds/*_???.html
 ```
 
 The optional online check simulates an unavailable Nominatim lookup and tests the Photon fallback and map fetching

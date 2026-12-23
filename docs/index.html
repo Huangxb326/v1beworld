@@ -4,194 +4,344 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Describe a place and generate a miniature world with terrain you can explore and buildings you can enter.">
-  <meta name="theme-color" content="#141815">
-  <title>VibeWorld · Make a miniature world</title>
+  <meta name="theme-color" content="#fff8ee">
+  <title>VibeWorld · The world in miniature</title>
   <link rel="icon" href="media/vibeworld-mark.png">
-  <link rel="stylesheet" href="site.css?v=3">
-  <script src="translations.js?v=3" defer></script>
-  <script src="language.js?v=3" defer></script>
-  <script src="site.js?v=3" defer></script>
+  <link rel="stylesheet" href="site.css?v=12">
+  <link rel="stylesheet" href="home.css?v=15">
+  <script src="worlds/catalog-data.js?v=12" defer></script>
+  <script src="translations.js?v=12" defer></script>
+  <script src="language.js?v=15" defer></script>
+  <script src="globe.js?v=12" defer></script>
+  <script src="site.js?v=15" defer></script>
 </head>
-<body>
+<body class="home">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-github" viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 0C7.16 0 0 7.16 0 16C0 23.08 4.58 29.06 10.94 31.18C11.74 31.32 12.04 30.84 12.04 30.42C12.04 30.04 12.02 28.78 12.02 27.44C8 28.18 6.96 26.46 6.64 25.56C6.46 25.1 5.68 23.68 5 23.3C4.44 23 3.64 22.26 4.98 22.24C6.24 22.22 7.14 23.4 7.44 23.88C8.88 26.3 11.18 25.62 12.1 25.2C12.24 24.16 12.66 23.46 13.12 23.06C9.56 22.66 5.84 21.28 5.84 15.16C5.84 13.42 6.46 11.98 7.48 10.86C7.32 10.46 6.76 8.82 7.64 6.62C7.64 6.62 8.98 6.2 12.04 8.26C13.32 7.9 14.68 7.72 16.04 7.72C17.4 7.72 18.76 7.9 20.04 8.26C23.1 6.18 24.44 6.62 24.44 6.62C25.32 8.82 24.76 10.46 24.6 10.86C25.62 11.98 26.24 13.4 26.24 15.16C26.24 21.3 22.5 22.66 18.94 23.06C19.52 23.56 20.02 24.52 20.02 26.02C20.02 28.16 20 29.88 20 30.42C20 30.84 20.3 31.34 21.1 31.18C27.42 29.06 32 23.06 32 16C32 7.16 24.84 0 16 0V0Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="m3.2 6 7.4 5.8a2.3 2.3 0 0 0 2.8 0L20.8 6"/></symbol>
+    <symbol id="i-door" viewBox="0 0 24 24"><path d="M13 20H4V4h9v4m-6 12 5-2V6L7 4m7 8h8m-3.5-3.5L22 12l-3.5 3.5"/></symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24"><path d="M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zm14 1h1a3.2 3.2 0 0 1 0 6h-1M6 3v2m4-3v3m4-2v2M3 21h15"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-launch" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8 19 12 7 19.2z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 4v16m12-16v16M2 9h4m12 0h4M2 15h4m12 0h4M10 9l4 3-4 3Z"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m4 13 3-4 5-1 4 4h4M12 8l-2 7-5 6m5-6 5 2 2 5"/></symbol>
+    <symbol id="i-tram" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M6 12h12M12 4V2m-3 0h6M8 18l-3 4m11-4 3 4M8 15h1m6 0h1"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12m9-5-9 5-9-5m4.5-2.5 9 5"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2q2 0 4-3m6-7q2-2 4-2h2m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6M4 14v6h6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 4V3H5a2 2 0 0 0-2 2v10h1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m3 6 6 6-6 6m10-1h8"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/><path d="M17 4v5m-2.5-2.5h5"/></symbol>
+    <symbol id="i-atlas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.2" ry="9"/><path d="M3 12h18M5 6.5q7 3 14 0m-14 11q7-3 14 0"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M7 7c-3 .8-5 2.2-5 4 0 3.3 4.4 5.5 10 5.5S22 14.3 22 11c0-2-2.5-3.8-6-4.5M7 13l4.5 3.5L7 20"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24"><path d="m3 18 11-11 3 3L6 21Zm8-8 3 3M6 2v5M3.5 4.5h5M19.5 2v4M17.5 4h4M19 15v6M16 18h6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10C20 16 12 22 12 22S4 16 4 10a8 8 0 1 1 16 0Z" fill="var(--peach)"/><circle cx="12" cy="10" r="3" fill="var(--paper)"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+  </svg>
   <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
   <header class="masthead wrap">
-    <a class="brand" href="./"><img src="media/vibeworld-mark.png" width="34" height="34" alt="">VibeWorld</a>
-    <nav aria-label="Site navigation" data-aria="navigation">
-      <a href="worlds/index.html"><i class="nav-icon globe" aria-hidden="true"></i><span data-i18n="worldsNav">Worlds</span></a>
-      <a href="#use"><i class="nav-icon nav-computer" aria-hidden="true"></i><span data-i18n="useNav">Use the skill</span></a>
-      <a href="#contact"><i class="nav-icon nav-envelope" aria-hidden="true"></i><span data-i18n="contactNav">Contact</span></a>
-      <a href="https://github.com/Huangxb326/v1beworld" data-github-repository><img class="nav-icon" src="media/github-mark-white.svg" width="16" height="16" alt="">GitHub</a>
+    <a class="brand" href="index.html"><img src="media/vibeworld-mark.png" width="34" height="34" alt=""><span>VibeWorld</span></a>
+    <nav id="navigation" aria-label="Site navigation" data-aria="navigation">
+      <a class="pill" href="worlds/index.html" data-book aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span data-i18n="album">World atlas</span></a>
+      <a class="pill" href="#use" id="make" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg><span data-i18n="useNav">Create world</span></a>
     </nav>
-    <div class="language-menu" hidden>
-      <button type="button" id="languageSelect" class="language-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="languageOptions" aria-label="Language · English">
-        <i class="globe" aria-hidden="true"></i><span id="languageCurrent" lang="en">English</span><i class="dropdown" aria-hidden="true"></i>
-      </button>
-      <div id="languageOptions" class="language-options" role="menu" aria-label="Language" data-aria="language" hidden>
-        <button type="button" role="menuitemradio" lang="en" data-locale="en" aria-checked="true" tabindex="-1">English</button>
-        <button type="button" role="menuitemradio" lang="zh-Hans" data-locale="zh-Hans" aria-checked="false" tabindex="-1">简体中文</button>
-        <button type="button" role="menuitemradio" lang="zh-Hant" data-locale="zh-Hant" aria-checked="false" tabindex="-1">繁體中文</button>
+    <div class="head-actions">
+      <div class="contact-links">
+        <a href="https://github.com/Huangxb326/v1beworld" data-github-repository target="_blank" rel="noopener noreferrer"
+           aria-label="GitHub repository" title="GitHub repository" data-aria="github" data-title="github">
+          <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+        </a>
+        <a href="mailto:huangxb326@gmail.com" aria-label="Email" title="Email" data-aria="email" data-title="email">
+          <svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>
+        </a>
+      </div>
+      <div class="language-menu" hidden>
+        <button type="button" id="languageSelect" class="language-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="languageOptions" aria-label="Language · English">
+          <i class="globe" aria-hidden="true"></i><span id="languageCurrent" lang="en">English</span><i class="dropdown" aria-hidden="true"></i>
+        </button>
+        <div id="languageOptions" class="language-options" role="menu" aria-label="Language" data-aria="language" hidden>
+          <button type="button" role="menuitemradio" lang="en" data-locale="en" aria-checked="true" tabindex="-1">English</button>
+          <button type="button" role="menuitemradio" lang="zh-Hans" data-locale="zh-Hans" aria-checked="false" tabindex="-1">简体中文</button>
+          <button type="button" role="menuitemradio" lang="zh-Hant" data-locale="zh-Hant" aria-checked="false" tabindex="-1">繁體中文</button>
+        </div>
       </div>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero wrap" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title"><span data-i18n="heroFirst">Take a real place.</span> <span data-i18n="heroSecond">Make it a miniature world.</span></h1>
-        <p class="intro" data-i18n="intro">Describe a place in a prompt and generate a miniature world with terrain you can explore and buildings you can enter.</p>
-        <div class="prompt">
-          <div class="prompt-head">
-            <p id="prompt-label" data-i18n="promptLabel">Try this prompt</p>
-            <button type="button" id="copy" aria-describedby="prompt-label" data-i18n="copy" hidden>Copy prompt</button>
-          </div>
-          <blockquote id="prompt-text" data-i18n="prompt">Use v1beworld to build a 400 × 400 m offline HTML world centered on Széll Kálmán Square in Budapest. Include the curved tram tracks, interchange platforms, sloped paths and stairs, and cafés and shops I can enter.</blockquote>
-          <p class="copy-status" id="copy-status" role="status"></p>
-        </div>
-        <a class="button primary" href="worlds/v1beworld-budapest-szell-kalman-ter_044.html" data-i18n="open">Open the full world</a>
+    <section class="launch" aria-labelledby="feature-title" data-start="044">
+      <div class="story">
+        <div class="edition"><span class="issue">WORLD <span id="world-number">044</span></span><span id="access"></span></div>
+        <h1 id="feature-title" aria-live="polite" aria-atomic="true">Széll Kálmán Square</h1>
+        <p class="location"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span id="feature-detail">Budapest, Hungary</span></p>
+        <p id="synopsis">Curved tram tracks, platforms and sloping paths meet at a busy interchange on the Buda side of Budapest.</p>
+        <a class="primary" id="enter" href="worlds/v1beworld-budapest-szell-kalman-ter_044.html?atlas=1"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="startWorld">Enter world</span></a>
       </div>
-
-      <figure class="feature" aria-labelledby="feature-title">
-        <div class="feature-stage">
-          <iframe id="feature-scene" data-src="worlds/v1beworld-budapest-szell-kalman-ter_044.html?embed=1&amp;season=day" title="Interactive preview of Széll Kálmán Square" data-title="frameTitle" allow="fullscreen" hidden></iframe>
-          <div id="scene-poster" class="scene-poster">
-            <img src="media/budapest.webp" width="1280" height="800" alt="" fetchpriority="high">
-            <span id="scene-status" role="status" hidden></span>
+      <figure class="feature" aria-labelledby="feature-title" id="feature">
+        <div class="panel">
+          <div id="scene-poster" class="has-cover"><img src="media/frames/044-opening.jpg" fetchpriority="high" alt=""></div>
+          <template id="feature-scene" data-src="worlds/v1beworld-budapest-szell-kalman-ter_044.html?embed=1"></template>
+          <span id="scene-status" role="status" hidden></span>
+          <div class="scene-tools" hidden>
+            <button id="next-shot" class="shot" type="button" aria-controls="storyboard" aria-expanded="false">
+              <span id="shot-index">01</span><span id="shot-label"></span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </button>
+            <div id="storyboard" role="group" aria-labelledby="next-shot" hidden></div>
+            <div class="lens">
+              <button type="button" data-action="out" aria-label="Zoom out" data-aria="zoomOut"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+              <button type="button" data-action="in" aria-label="Zoom in" data-aria="zoomIn"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+              <button type="button" data-action="reset" aria-label="Reset camera" data-aria="reset"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg></button>
+            </div>
+            <span id="drag"><svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg><span data-i18n="dragScene">Drag to rotate</span></span>
+            <button id="touch" type="button" hidden></button>
           </div>
         </div>
-        <figcaption class="feature-bar">
-          <div>
-            <strong id="feature-title" data-i18n="featuredPlace">Széll Kálmán Square</strong>
-            <span class="feature-location" data-i18n="featuredLocation">Budapest, Hungary · 400 × 400 m</span>
+        <figcaption class="world-hud" hidden>
+          <button id="leave" type="button" class="pill"><svg class="icon back" aria-hidden="true"><use href="#i-arrow"/></svg><span data-i18n="goHome">Home</span></button>
+          <strong class="world-label"><span id="hud-number"><span>WORLD </span><b></b></span><span id="world-name"></span><small id="world-mode"></small></strong>
+          <a class="pill" id="film" data-aria="playFilm" aria-label="Watch film" hidden><svg class="icon" aria-hidden="true"><use href="#i-film"/></svg></a>
+          <a class="pill" id="open-world" href="worlds/v1beworld-budapest-szell-kalman-ter_044.html?atlas=1"><span data-i18n="fullWorld">Full atlas</span><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></a>
+          <span id="explore-hint" role="status" hidden></span>
+          <div class="world-controls">
+            <button type="button" data-action="walk" hidden><svg class="icon" aria-hidden="true"><use href="#i-walk"/></svg><span></span></button>
+            <button type="button" data-action="room" hidden><svg class="icon" aria-hidden="true"><use href="#i-door"/></svg><span></span></button>
+            <button type="button" data-action="nextRoom" hidden><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span></span></button>
+            <button type="button" data-action="weather" hidden><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span></span></button>
+            <button type="button" data-action="style" hidden><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg><span></span></button>
+            <button type="button" data-action="play" aria-pressed="false" aria-label="Play or pause" data-aria="motion"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
           </div>
         </figcaption>
       </figure>
+      <div class="explore" id="explore">
+        <div class="shelf">
+          <div class="rail-header">
+            <h2 data-i18n="explore">Explore worlds</h2>
+            <a href="worlds/index.html" data-book class="line-action"><span data-i18n="browseAllWorlds">View all 100</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="rail">
+            <button class="round" id="prev-world" type="button" aria-label="Previous world" data-aria="prevWorld"><svg class="icon prev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+            <div id="thumbnails"></div>
+            <button class="round" id="next-world" type="button" aria-label="Next world" data-aria="nextWorld"><svg class="icon next" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+          </div>
+        </div>
+        <button id="globe" aria-haspopup="dialog" type="button" hidden><canvas aria-hidden="true"></canvas><span data-i18n="earth">World map</span></button>
+      </div>
     </section>
-
+    <dialog id="picker" aria-labelledby="picker-title">
+      <div class="modal-bar">
+        <h2 id="picker-title"></h2>
+        <button type="button" class="round" data-close aria-label="Close" data-aria="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="index-pane">
+        <div class="find"><input id="search" type="search" autocomplete="off" placeholder="Search names, countries or numbers" data-placeholder="search" aria-label="Search worlds" data-aria="searchWorlds">
+          <select id="category" aria-label="Filter worlds by type" data-aria="filter">
+            <option value="all" data-i18n="all">All</option><option value="street" data-i18n="street">Neighborhoods</option><option value="landscape" data-i18n="landscape">Landscapes</option>
+          </select>
+        </div>
+        <div class="results" id="results"></div>
+        <p id="no-match" data-i18n="empty" hidden>No matching worlds.</p>
+        <div class="pager">
+          <a class="line-action" href="worlds/index.html"><span data-i18n="fullIndex">Full catalog</span><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></a>
+          <button type="button" class="round" data-dir="-1" aria-label="Previous page" data-aria="prevPage"><svg class="icon prev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+          <span id="count" role="status"></span>
+          <button type="button" class="round" data-dir="1" aria-label="Next page" data-aria="nextPage"><svg class="icon next" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+        </div>
+      </div>
+      <div class="map-pane" hidden>
+        <canvas id="planet" role="img" aria-label="Spin the globe to find a place" data-aria="spin"></canvas>
+        <small data-i18n="spin">Spin the globe to find a place</small>
+        <small class="attribution">Natural Earth · World Atlas 2.0.2</small>
+        <div class="candidate" aria-live="polite"><img alt=""><div><small></small><strong></strong><span></span></div></div>
+        <div class="map-row">
+          <button class="round" data-dir="-1" type="button" aria-label="Previous world" data-aria="prevWorld"><svg class="icon prev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+          <button class="pill" type="button" id="select-world" data-i18n="chooseWorld">Select world</button>
+          <button class="round" data-dir="1" type="button" aria-label="Next world" data-aria="nextWorld"><svg class="icon next" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="prompt" aria-labelledby="prompt-label">
+      <div class="modal-bar">
+        <h2 id="prompt-label" data-i18n="useNav">Create world</h2>
+        <button class="round" type="button" data-close aria-label="Close" data-aria="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <p data-i18n="draftHelp">Edit this prompt, then paste it into Codex or Claude Code with the VibeWorld skill installed.</p>
+      <div class="draft-options"><button type="button" data-draft="current" data-i18n="thisPlace">This place</button><button type="button" data-draft="custom" data-i18n="newPlace">Somewhere new</button></div>
+      <textarea id="prompt-text" aria-labelledby="prompt-label" rows="5"></textarea>
+      <div class="copy-row">
+        <a href="#use" class="line-action"><span data-i18n="skill">Use the skill</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <button type="button" id="copy" class="pill"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copy">Copy prompt</span></button>
+      </div>
+      <p class="copy-status" id="copy-status" role="status"></p>
+    </dialog>
     <section class="collection wrap" id="worlds" aria-labelledby="worlds-title">
       <div class="section-head">
-        <div>
-          <h2 id="worlds-title" data-i18n="worlds">More worlds</h2>
-          <p data-i18n="worldsIntro">Explore everything from a village on stilts to the edge of a glacier.</p>
-        </div>
+        <h2 id="worlds-title" data-i18n="worlds">Highlights</h2>
         <div class="filters" id="filters" role="group" aria-label="Filter worlds by type" data-aria="filter" hidden>
           <button type="button" data-filter="all" aria-pressed="true" data-i18n="all">All</button>
           <button type="button" data-filter="street" aria-pressed="false" data-i18n="street">Neighborhoods</button>
           <button type="button" data-filter="landscape" aria-pressed="false" data-i18n="landscape">Landscapes</button>
         </div>
+        <div class="discover">
+          <button id="models" type="button" class="tool" aria-label="Miniature views" title="Miniature views" data-title="models" data-aria="models" aria-pressed="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg></button>
+          <a id="surprise" class="line-action" href="worlds/index.html" data-title="surprise" title="Surprise me" hidden><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg><span data-i18n="surprise">Surprise me</span></a>
+          <a data-book class="line-action all-link" href="worlds/index.html"><span data-i18n="browseAllWorlds">View all 100</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
       </div>
       <div class="world-grid">
-        <article class="world" data-kind="street">
-          <a href="worlds/v1beworld-tai-o-sun-ki-bridge_004.html">
-            <img src="media/tai-o.webp" width="768" height="480" loading="lazy" alt="">
+        <article class="world" data-kind="street" data-id="004">
+          <a class="cover" href="tai-o/index.html?season=blue" data-language-link>
+            <img class="photo" src="media/places/004.jpg" width="1362" height="882" loading="lazy" alt="">
+            <img class="mini" src="media/tai-o.webp" width="768" height="480" loading="lazy" alt="">
+            <span class="plate"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><span data-i18n="tour">Twilight tour</span></span>
             <div class="world-copy">
               <p class="world-meta" data-i18n="taiOMeta">Hong Kong, China · 300 × 300 m</p>
               <h3 data-i18n="taiO">Tai O</h3>
-              <p data-i18n="taiODescription">Cross Sun Ki Bridge and follow the lanes past stilt houses.</p>
+              <p data-i18n="taiODescription">Follow the lanterns across Sun Ki Bridge and into a stilt house.</p>
             </div>
+            <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></span>
           </a>
+          <a class="classic" href="worlds/v1beworld-tai-o-sun-ki-bridge_004.html?view=bridge"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span data-i18n="day">Daylight</span><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></a>
         </article>
-        <article class="world" data-kind="landscape">
-          <a href="worlds/v1beworld-duoyishu-rice-terraces_008.html">
-            <img src="media/duoyishu.webp" width="768" height="480" loading="lazy" alt="">
-            <div class="world-copy">
-              <p class="world-meta" data-i18n="duoyishuMeta">Yunnan, China · 400 × 400 m</p>
-              <h3 data-i18n="duoyishu">Duoyishu Rice Terraces</h3>
-              <p data-i18n="duoyishuDescription">Follow the flooded rice terraces down the valley slope.</p>
-            </div>
-          </a>
-        </article>
-        <article class="world" data-kind="street">
-          <a href="worlds/v1beworld-market-square-hallstatt_041.html">
-            <img src="media/hallstatt.webp" width="768" height="480" loading="lazy" alt="">
-            <div class="world-copy">
-              <p class="world-meta" data-i18n="hallstattMeta">Austria · 250 × 250 m</p>
-              <h3 data-i18n="hallstatt">Hallstatt</h3>
-              <p data-i18n="hallstattDescription">See how the streets around Market Square meet the lake.</p>
-            </div>
-          </a>
-        </article>
-        <article class="world" data-kind="street">
-          <a href="worlds/v1beworld-bab-el-onsar-chefchaouen_051.html">
-            <img src="media/chefchaouen.webp" width="768" height="480" loading="lazy" alt="">
-            <div class="world-copy">
-              <p class="world-meta" data-i18n="chefchaouenMeta">Morocco · 250 × 250 m</p>
-              <h3 data-i18n="chefchaouen">Chefchaouen</h3>
-              <p data-i18n="chefchaouenDescription">Take the blue lanes and stone stairs to the city gate.</p>
-            </div>
-          </a>
-        </article>
-        <article class="world" data-kind="landscape">
-          <a href="worlds/v1beworld-deadvlei-namib-desert_061.html">
-            <img src="media/deadvlei.webp" width="768" height="480" loading="lazy" alt="">
-            <div class="world-copy">
-              <p class="world-meta" data-i18n="deadvleiMeta">Namibia · 400 × 400 m</p>
-              <h3 data-i18n="deadvlei">Deadvlei</h3>
-              <p data-i18n="deadvleiDescription">Find the dead trees where the pale clay pan meets the red dunes.</p>
-            </div>
-          </a>
-        </article>
-        <article class="world" data-kind="street">
-          <a href="worlds/v1beworld-zinciriye-madrasa_066.html">
-            <img src="media/mardin.webp" width="768" height="480" loading="lazy" alt="">
-            <div class="world-copy">
-              <p class="world-meta" data-i18n="mardinMeta">Türkiye · 300 × 300 m</p>
-              <h3 data-i18n="mardin">Mardin</h3>
-              <p data-i18n="mardinDescription">Climb through stone lanes to the hillside madrasa.</p>
-            </div>
-          </a>
-        </article>
-        <article class="world" data-kind="street">
-          <a href="worlds/v1beworld-san-francisco-lombard-street_080.html">
-            <img src="media/lombard.webp" width="768" height="480" loading="lazy" alt="">
-            <div class="world-copy">
-              <p class="world-meta" data-i18n="lombardMeta">San Francisco, USA · 350 × 350 m</p>
-              <h3 data-i18n="lombard">Lombard Street</h3>
-              <p data-i18n="lombardDescription">Follow the switchbacks and see how the road fits the hill.</p>
-            </div>
-          </a>
-        </article>
-        <article class="world" data-kind="landscape">
-          <a href="worlds/v1beworld-perito-moreno-glacier-ice-front_099.html">
-            <img src="media/perito-moreno.webp" width="768" height="480" loading="lazy" alt="">
+        <article class="world" data-kind="landscape" data-id="099">
+          <a class="cover" href="worlds/v1beworld-perito-moreno-glacier-ice-front_099.html?view=front">
+            <img class="photo" src="media/places/099.jpg" width="612" height="378" loading="lazy" alt="">
+            <img class="mini" src="media/perito-moreno.webp" width="768" height="480" loading="lazy" alt="">
+            <span class="plate">099</span>
             <div class="world-copy">
               <p class="world-meta" data-i18n="peritoMeta">Argentina · 400 × 400 m</p>
               <h3 data-i18n="perito">Perito Moreno Glacier</h3>
               <p data-i18n="peritoDescription">Look down on the ice wall where it meets the lake.</p>
             </div>
+            <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></span>
           </a>
         </article>
-        <article class="world" data-kind="landscape">
-          <a href="worlds/v1beworld-waiotapu-champagne-pool_024.html">
-            <img src="media/waiotapu.webp" width="768" height="480" loading="lazy" alt="">
+        <article class="world" data-kind="landscape" data-id="061">
+          <a class="cover" href="worlds/v1beworld-deadvlei-namib-desert_061.html?view=anchor">
+            <img class="photo" src="media/places/061.jpg" width="612" height="378" loading="lazy" alt="">
+            <img class="mini" src="media/deadvlei.webp" width="768" height="480" loading="lazy" alt="">
+            <span class="plate">061</span>
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="deadvleiMeta">Namibia · 400 × 400 m</p>
+              <h3 data-i18n="deadvlei">Deadvlei</h3>
+              <p data-i18n="deadvleiDescription">Find the dead trees where the pale clay pan meets the red dunes.</p>
+            </div>
+            <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></span>
+          </a>
+        </article>
+        <article class="world" data-kind="street" data-id="041">
+          <a class="cover" href="worlds/v1beworld-market-square-hallstatt_041.html?view=anchor">
+            <img class="photo" src="media/places/041.jpg" width="612" height="378" loading="lazy" alt="">
+            <img class="mini" src="media/hallstatt.webp" width="768" height="480" loading="lazy" alt="">
+            <span class="plate">041</span>
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="hallstattMeta">Austria · 250 × 250 m</p>
+              <h3 data-i18n="hallstatt">Hallstatt</h3>
+              <p data-i18n="hallstattDescription">See how the streets around Market Square meet the lake.</p>
+            </div>
+            <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></span>
+          </a>
+        </article>
+        <article class="world" data-kind="landscape" data-id="008">
+          <a class="cover" href="worlds/v1beworld-duoyishu-rice-terraces_008.html">
+            <img class="photo" src="media/places/008.jpg" width="612" height="378" loading="lazy" alt="">
+            <img class="mini" src="media/duoyishu.webp" width="768" height="480" loading="lazy" alt="">
+            <span class="plate">008</span>
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="duoyishuMeta">Yunnan, China · 400 × 400 m</p>
+              <h3 data-i18n="duoyishu">Duoyishu Rice Terraces</h3>
+              <p data-i18n="duoyishuDescription">Follow the flooded rice terraces down the valley slope.</p>
+            </div>
+            <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></span>
+          </a>
+        </article>
+        <article class="world" data-kind="street" data-id="051">
+          <a class="cover" href="worlds/v1beworld-bab-el-onsar-chefchaouen_051.html?view=anchor">
+            <img class="photo" src="media/places/051.jpg" width="612" height="378" loading="lazy" alt="">
+            <img class="mini" src="media/chefchaouen.webp" width="768" height="480" loading="lazy" alt="">
+            <span class="plate">051</span>
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="chefchaouenMeta">Morocco · 250 × 250 m</p>
+              <h3 data-i18n="chefchaouen">Chefchaouen</h3>
+              <p data-i18n="chefchaouenDescription">Take the blue lanes and stone stairs to the city gate.</p>
+            </div>
+            <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></span>
+          </a>
+        </article>
+        <article class="world" data-kind="landscape" data-id="024">
+          <a class="cover" href="worlds/v1beworld-waiotapu-champagne-pool_024.html?view=pool">
+            <img class="photo" src="media/places/024.jpg" width="612" height="378" loading="lazy" alt="">
+            <img class="mini" src="media/waiotapu.webp" width="768" height="480" loading="lazy" alt="">
+            <span class="plate">024</span>
             <div class="world-copy">
               <p class="world-meta" data-i18n="waiotapuMeta">New Zealand · 250 × 250 m</p>
               <h3 data-i18n="waiotapu">Wai-O-Tapu Champagne Pool</h3>
               <p data-i18n="waiotapuDescription">View the geothermal pool and its bands of mineral deposits.</p>
             </div>
+            <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></span>
+          </a>
+        </article>
+        <article class="world" data-kind="street" data-id="080">
+          <a class="cover" href="worlds/v1beworld-san-francisco-lombard-street_080.html?view=curves">
+            <img class="photo" src="media/places/080.jpg" width="612" height="378" loading="lazy" alt="">
+            <img class="mini" src="media/lombard.webp" width="768" height="480" loading="lazy" alt="">
+            <span class="plate">080</span>
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="lombardMeta">San Francisco, USA · 350 × 350 m</p>
+              <h3 data-i18n="lombard">Lombard Street</h3>
+              <p data-i18n="lombardDescription">Follow the switchbacks and see how the road fits the hill.</p>
+            </div>
+            <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></span>
+          </a>
+        </article>
+        <article class="world" data-kind="street" data-id="066">
+          <a class="cover" href="worlds/v1beworld-zinciriye-madrasa_066.html">
+            <img class="photo" src="media/places/066.jpg" width="612" height="378" loading="lazy" alt="">
+            <img class="mini" src="media/mardin.webp" width="768" height="480" loading="lazy" alt="">
+            <span class="plate">066</span>
+            <div class="world-copy">
+              <p class="world-meta" data-i18n="mardinMeta">Türkiye · 300 × 300 m</p>
+              <h3 data-i18n="mardin">Mardin</h3>
+              <p data-i18n="mardinDescription">Climb through stone lanes to the hillside madrasa.</p>
+            </div>
+            <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></span>
           </a>
         </article>
       </div>
       <div class="collection-more">
-        <a class="button secondary" href="worlds/index.html" data-i18n="browseAllWorlds">Browse all 100 worlds</a>
+        <a data-book class="line-action" href="worlds/index.html"><svg class="icon" aria-hidden="true"><use href="#i-atlas"/></svg><span data-i18n="allCollection">Browse all 100 worlds</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </section>
 
-    <section class="guide wrap" id="use" aria-labelledby="use-title">
-      <div>
-        <h2 id="use-title" data-i18n="use">Make your own world</h2>
-        <p data-i18n="useIntro">Install the VibeWorld skill in Codex or Claude Code and pick a place you want to explore.</p>
-        <a class="button secondary" href="#prompt-label" data-i18n="backToPrompt">Back to the example prompt</a>
+    <section class="guide" id="use" aria-labelledby="use-title">
+      <div class="wrap guide-grid">
+        <div>
+          <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg> VibeWorld Skill</p>
+          <h2 id="use-title" data-i18n="use">Make a world of your own.</h2>
+          <a class="primary" id="take-prompt" href="#prompt"><span data-i18n="samplePrompt">Try this world's prompt</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <div class="featured-links"><a class="line-action" data-language-link href="featured/044.html?film=1"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="filmLink">Budapest film</span></a>
+          <a class="line-action" data-language-link href="featured/044.html?room=r3356284"><svg class="icon" aria-hidden="true"><use href="#i-cup"/></svg><span data-i18n="cafeLink">Visit the café</span></a></div>
+        </div>
+        <ol>
+          <li><h3 data-i18n="install">Install the skill</h3><p data-i18n="installDescription">In your Codex or Claude Code skills directory, create a folder called v1beworld. Copy SKILL.md, LICENSE, README.md, scripts/, assets/ and references/ into it.</p><a class="line-action" href="https://github.com/Huangxb326/v1beworld" data-github-repository><span data-i18n="getSource">Get the files on GitHub</span><svg class="icon" aria-hidden="true"><use href="#i-launch"/></svg></a></li>
+          <li><h3 data-i18n="describe">Describe a place</h3><p data-i18n="describeDescription">Name a place, set its size and mention details you’d like to keep, such as a hillside, a bridge or a room to enter.</p></li>
+          <li><h3 data-i18n="openFile">Open the HTML file</h3><p data-i18n="openFileDescription">Explore the finished world offline in your browser. In neighborhoods, switch between 3D and illustration or step into an open building.</p></li>
+        </ol>
       </div>
-      <ol>
-        <li><strong data-i18n="install">Install the skill</strong><p data-i18n="installDescription">Copy SKILL.md, LICENSE, README.md, scripts/, assets/ and references/ into a folder named v1beworld in your skills directory.</p></li>
-        <li><strong data-i18n="describe">Describe a place</strong><p data-i18n="describeDescription">Include a location, a map size and details to keep, such as a hillside, a bridge or rooms to enter.</p></li>
-        <li><strong data-i18n="openFile">Open the HTML file</strong><p data-i18n="openFileDescription">Open the single offline file in a browser. Neighborhood scenes support realistic and illustrated views, with indoor exploration where rooms are available.</p></li>
-      </ol>
     </section>
   </main>
 
   <footer class="footer wrap" id="contact">
-    <a class="brand" href="./"><img src="media/vibeworld-mark.png" width="28" height="28" alt="">VibeWorld</a>
+    <a class="brand" href="#main"><img src="media/vibeworld-mark.png" width="28" height="28" alt="">VibeWorld</a>
     <div class="footer-group">
       <p><span data-i18n="email">Email</span> <a href="mailto:huangxb326@gmail.com">huangxb326@gmail.com</a></p>
       <p><a id="github" href="https://github.com/Huangxb326/v1beworld" data-github-repository data-i18n="github">GitHub repository</a></p>

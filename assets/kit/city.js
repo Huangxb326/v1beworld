@@ -221,7 +221,8 @@ function paintSingaporeElevation(g,id,local=false){
   const trim=shade(st.trim||'#f6ead2'),frame=shade(st.frame||'#837e7c'),dark=shade(st.dark||'#526662');
   const glass=(st.glass||['#b4d3cd','#c0d7ca','#a5c6cc','#d9d6b6']).map(shade);
   if(F.cut){box(0,0,L,H,shade('#d3c4b6'));for(let y=st.floor;y<H;y+=st.floor)box(0,y,L,.12,shade('#e6dac6'));g.restore();return}
-  if(UPX>1.1){g.restore();return}
+  // Terrain views can reuse an atlas baked at the farthest zoom on mobile.
+  if(UPX>1.1&&!local){g.restore();return}
   const kind=st.facade,fl=st.floor||LEVEL;
   const shopH=F.shop?Math.min(H,st.shopHeight||Math.max(3.1,fl*1.1)):0,upper=H-shopH;
   const floors=Math.max(1,Math.round(upper/fl)),rh=upper/Math.max(1,floors);
@@ -234,6 +235,11 @@ function paintSingaporeElevation(g,id,local=false){
     if(lit(i)){box(x,y,w,d,(i+F.seed)%3?'#ffd98a':'#ffe7a8')}
     else{box(x,y,w,d,glass[(i+F.seed)%glass.length]);poly([[x,y],[x+w*.42,y],[x+w*.14,y+d],[x,y+d]],shade('#e2e8dc'))}
     if(st.bars!==false){box(x+w*.5-.03,y,.06,d,trim);if(d>1.2)box(x,y+d*.32,w,.05,trim)}
+  }
+  if(kind==='tai-o'&&typeof paintTaiOHouse==='function'){
+    paintTaiOHouse(F,box,shade,exposed);
+    g.restore();
+    return;
   }
   if(kind==='glass'){
     for(let j=0;j<Math.max(1,Math.round(upper/3.6));j++)for(let i=0;i<cols;i++){const x=bw*i,y=j*3.6;
@@ -438,6 +444,7 @@ function pitchedRoof(b,st,wall,rise,kind,col){
   const tex=st.roofTex,wallC=pickOf(st.wall,b.id);
   return ()=>{const roofC=SEASON.snow?snowy(col,.82):col;return planes.filter(q=>vis(q.n)).sort((a,b)=>depthOf(a.at)-depthOf(b.at)).map(q=>{
     let s=shape(q.p,tone(q.n,soft(q.wall?wallC:roofC)),.6);
+    if(!q.wall&&st.facade==='tai-o'&&typeof taiORoofSeams==='function')s+=taiORoofSeams(q.p,roofC);
     if(!q.wall&&tex&&!SEASON.snow&&q.p.length===4){const u=norm(sub(q.p[1],q.p[0])),v=norm(sub(q.p[0],q.p[3]));s+=sheetInk(q.p,tex,u,v.map(x=>-x))}
     return s}).join('')+(st.ridgeCap!==false&&kind!=='pyramidal'?edge(C(-ridge,0,zR+.04),C(ridge,0,zR+.04),mix(roofC,'#3a3742',.4),Math.max(.12,(st.ridgeCap||.18))):'')};
 }
@@ -608,8 +615,18 @@ function setGroundColours(){
 }
 const FEEDS=SCENE.routes.map((r,i)=>({kind:r.kind,paths:[measuredLane({...r,junctions:[]})],interval:(r.kind==='car'?7.5:r.kind==='bike'?11:7)*(PHONE?1.4:1)}));
 function setSeason(id){
-  const st=SEASONS.find(s=>s.id===id)||SEASONS[0];
-  SEASON={...st};SEASON_ID=st.id;LOOK.clear();DECOR=null;setGroundColours();
+  // An optional live preview changes the rain and lamps without changing the sky preset.
+  const [preset,wx,lights]=CITY.taiO?id.split('|'):[id];
+  const st=SEASONS.find(s=>s.id===preset)||SEASONS[0];
+  SEASON={...st};SEASON_ID=st.id;
+  if(wx){
+    SEASON_ID=id;
+    SEASON.wx=wx==='dry'?null:wx;
+    SEASON.wet=SEASON.umbrellas=wx!=='dry';
+    SEASON.lampsOn=lights==='on';
+    SEASON.litShare=SEASON.lampsOn?.92:0;
+  }
+  LOOK.clear();DECOR=null;setGroundColours();
   const c=SEASON.crowd??1;
   const flow=FEEDS.map((f,i)=>({...f,walkSpeed:1.05+.05*(i%3),interval:f.interval/(f.kind==='ped'?c:Math.max(.4,Math.min(1.4,c)))}));
   TRAFFIC=streetSimulation(flow,Math.round((PHONE?90:150)*Math.min(1.6,c)),500);
@@ -623,11 +640,12 @@ const LIT=new Set(['#ffe6ec','#fbd3dd','#ffd98a','#ffe7a8','#fff3c4','#fbefc8','
 const NIGHTC=new Map();
 function nightCol(c){
   if(!SEASON.night||typeof c!=='string'||c[0]!=='#'||LIT.has(c))return c;
-  let o=NIGHTC.get(c);if(o)return o;
+  const key=SEASON.night+':'+c;
+  let o=NIGHTC.get(key);if(o)return o;
   let h=c.slice(1);if(h.length===3||h.length===4)h=h.slice(0,3).split('').map(x=>x+x).join('');if(h.length<6)return c;
   const n=parseInt(h.slice(0,6),16),r=n>>16,g=n>>8&255,b=n&255,K=SEASON.night===true?1:+SEASON.night;
   const R=Math.round(r*(1-.5*K)+12*K),G=Math.round(g*(1-.52*K)+16*K),B=Math.round(b*(1-.4*K)+40*K);   // dusk: keep each colour's hue, sink it toward blue
-  o='#'+((1<<24)+(Math.min(255,R)<<16)+(Math.min(255,G)<<8)+Math.min(255,B)).toString(16).slice(1);NIGHTC.set(c,o);return o;
+  o='#'+((1<<24)+(Math.min(255,R)<<16)+(Math.min(255,G)<<8)+Math.min(255,B)).toString(16).slice(1);NIGHTC.set(key,o);return o;
 }
 const softNight=m=>SEASON.night&&m?{l:nightCol(m.l),m:nightCol(m.m),d:nightCol(m.d)}:m;
 if(typeof compileInk==='function'){const inkOps=compileInk;compileInk=function(markup,captureOutline){const ops=inkOps(markup,captureOutline);

@@ -1,8 +1,28 @@
+# System and development environment
 .DS_Store
 __pycache__/
 *.py[cod]
+.venv/
+venv/
+.pytest_cache/
+node_modules/
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
 
+# Local inputs, builds and render checks
+/work/
 /preview/
 /temp_result/
-/work/
+/shots/
 /v1beworld-100-prompts.md
+/v1beworld.html
+/v1beworld-*.html
+
+# Research, personal materials and distribution bundles
+/examples/
+/learning/
+/media_video/
+/offline/

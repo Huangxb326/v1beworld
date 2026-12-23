@@ -90,7 +90,9 @@ function createCityWalk(sceneData, toggle, controls, onToggle, onEscape, onInter
   let navigation, interiorNavigation, player = null, floor = null, groundAt = () => 0;
   let unavailable = false;
   const elevationAt = (x, y) => floor ?? groundAt(x, y);
-  const clear = () => { keys.clear(); pointers.clear(); sprint.clear(); };
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)');
+  let vx=0,vy=0;
+  const clear = () => { keys.clear(); pointers.clear(); sprint.clear(); vx=vy=0; };
 
   toggle.hidden = false;
   toggle.onclick = onToggle;
@@ -122,12 +124,20 @@ function createCityWalk(sceneData, toggle, controls, onToggle, onEscape, onInter
       button.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, button.dataset.direction);
     };
+    // Pointer capture keeps the move finger independent of a second finger
+    // looking around the room. Sliding onto a neighbour changes direction.
+    button.onpointermove = event => {
+      if (!interiorNavigation || !pointers.has(event.pointerId)) return;
+      const hovered = document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-direction]');
+      if (hovered && controls.contains(hovered)) pointers.set(event.pointerId, hovered.dataset.direction);
+    };
     button.onpointerup = button.onpointercancel = button.onlostpointercapture =
       event => pointers.delete(event.pointerId);
   }
 
   return {
     get player() { return player; },
+    routeTo(target, from=player?.p) { return interiorNavigation?.route(from, target) || []; },
     get unavailable() { return unavailable; },
     enter(camera) {
       if (!navigation) {
@@ -169,24 +179,56 @@ function createCityWalk(sceneData, toggle, controls, onToggle, onEscape, onInter
       interiorNavigation = layout ? indoorNavigation(layout) : null;
       clear();
     },
+    // A guided segment still has to clear the same walls, water and deck edges.
+    followTo(x, y) {
+      if (!player) return false;
+      const collision = interiorNavigation || navigation;
+      const [px,py] = player.p, dx=x-px, dy=y-py;
+      const length = Math.hypot(dx,dy);
+      if (length < 1e-6) return true;
+      const steps = Math.ceil(length/.075);
+      for (let i=1; i<=steps; i++) {
+        if (!collision.canWalk(px+dx*i/steps, py+dy*i/steps,
+          px+dx*(i-1)/steps, py+dy*(i-1)/steps)) return false;
+      }
+      player.p=[x,y];
+      player.z=elevationAt(x,y);
+      player.d=[dx/length,dy/length];
+      player.walked+=length;
+      return true;
+    },
     step(dt, yaw) {
-      if (!keys.size && !pointers.size) return;
+      if (!keys.size && !pointers.size && !vx && !vy) return;
       const held = new Set([...keys.values(), ...pointers.values()]);
       const forward = Number(held.has('up')) - Number(held.has('down'));
       const right = Number(held.has('right')) - Number(held.has('left'));
-      if ((!forward && !right) || !dt) return;
+      if (dt<=0 || (!interiorNavigation && !forward && !right)) return;
       const theta = yaw * Math.PI / 180;
       const running = sprint.size > 0;
-      const distance = (running ? 3.5 : 2.1) * dt;
-      const steps = interiorNavigation || running ? Math.max(1, Math.ceil(distance / .075)) : 1;
-      const step = distance / (steps * Math.hypot(forward, right));
-      const dx = step * (-forward * Math.cos(theta) - right * Math.sin(theta));
-      const dy = step * (-forward * Math.sin(theta) + right * Math.cos(theta));
+      const speed = interiorNavigation ? (running ? 2.45 : 1.47) : (running ? 3.5 : 2.1);
+      const gain = speed / (Math.hypot(forward, right) || 1);
+      let ux = gain * (-forward * Math.cos(theta) - right * Math.sin(theta));
+      let uy = gain * (-forward * Math.sin(theta) + right * Math.cos(theta));
+      if (interiorNavigation) {
+        // Integrate the exponential velocity curve analytically. The distance
+        // to stop does not depend on frame rate. Settle immediately on blur.
+        const tau = reduced?.matches ? 0 : forward||right ? .103 : .052;
+        const alpha = tau ? 1-Math.exp(-dt/tau) : 1;
+        const ax = ux-vx, ay = uy-vy;
+        vx += ax*alpha; vy += ay*alpha;
+        ux -= ax*tau*alpha/dt; uy -= ay*tau*alpha/dt;
+        if (Math.hypot(vx,vy) < .012) vx=vy=0;
+      }
+      const distance=Math.hypot(ux,uy)*dt;
+      const steps=interiorNavigation||running ? Math.max(1,Math.ceil(distance/.075)) : 1;
+      const dx=ux*dt/steps,dy=uy*dt/steps;
       const collision = interiorNavigation || navigation;
       for (let i = 0; i < steps; i++) {
         const [x, y] = player.p;
         let nx = x + dx, ny = y + dy;
-        if (!collision.canWalk(nx, ny, x, y)) {
+        if (interiorNavigation) {
+          [nx,ny]=interiorNavigation.move(x,y,dx,dy);
+        } else if (!collision.canWalk(nx, ny, x, y)) {
           if (collision.canWalk(nx, y, x, y)) ny = y;
           else if (collision.canWalk(x, ny, x, y)) nx = x;
           else break;

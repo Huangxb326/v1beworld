@@ -17,6 +17,7 @@ from nature.terrain import merc_px
 from plot_frame import FRAME_KEYS, PlotFrame
 from city_terrain import TerrainHeight, encode_terrain, grade_roads
 from city_stairs import grade_stairs
+from reframe import Blocks, reframe, check_preserved
 
 
 class OfflineWorldBuildTest(unittest.TestCase):
@@ -84,6 +85,120 @@ class OfflineWorldBuildTest(unittest.TestCase):
     def assert_success(self, result):
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
 
+    def test_interior_edits_move_one_piece_and_preserve_outputs_on_rejection(self):
+        config = self.work / 'furnished-city.json'
+        city = json.loads(self.city.read_text(encoding='utf-8'))
+        city['interiors'] = {'buildings': {'w1': {
+            'zones': ['living', 'dining'],
+            'furniture': {'living': {'bench': 2}, 'dining': {'bench': 2}},
+        }}}
+        config.write_text(json.dumps(city), encoding='utf-8')
+        report = self.work / 'interiors.json'
+        overlay = self.work / 'interior-edits.json'
+        options = ('--interior-building', 'w1', '--interior-report', report)
+        self.assert_success(self.build(*options, config=config))
+        before = self.embedded('interior-w1')
+        source, other = before['furniture'][:2]
+        edit = {'building_id': 'w1', 'furniture_id': source['id'],
+                'expected_position_m': source['source_position_m'], 'translation_m': [.10, 0]}
+
+        def build_with_edits(*edits):
+            overlay.write_text(json.dumps({'version': 1, 'edits': edits}), encoding='utf-8')
+            return self.build(*options, '--interior-edits', overlay, config=config)
+
+        self.assert_success(build_with_edits(edit))
+        after = self.embedded('interior-w1')
+        self.assertEqual(after, json.loads(report.read_text(encoding='utf-8'))['layouts'][0])
+        moved = after['furniture'][0]
+        self.assertEqual(moved['id'], source['id'])
+        self.assertEqual(moved['source_position_m'], source['source_position_m'])
+        self.assertAlmostEqual(moved['position_m'][0], source['position_m'][0] + .10)
+        self.assertEqual(moved['position_m'][1], source['position_m'][1])
+        self.assertNotEqual(moved['access_point_m'], source['access_point_m'])
+        for (old_x, old_y), (new_x, new_y) in zip(source['ring'], moved['ring']):
+            self.assertAlmostEqual(new_x - old_x, .10, places=3)
+            self.assertEqual(new_y, old_y)
+        self.assertEqual(after['furniture'][1:], before['furniture'][1:])
+        for field in ('partitions', 'windows', 'triangles'):
+            self.assertEqual(after[field], before[field])
+        self.assertEqual({key: value for key, value in after['door'].items() if key != 'heading'},
+                         {key: value for key, value in before['door'].items() if key != 'heading'})
+        self.assertNotEqual(after['walkable'], before['walkable'])
+
+        html_bytes = self.output.read_bytes()
+        report_bytes = report.read_bytes()
+        overlap = [end - start for start, end in zip(source['position_m'], other['position_m'])]
+        cases = [
+            ('unknown furniture', (edit, {**edit, 'furniture_id': 'missing'})),
+            ('Interior edit buildings were not built', (edit, {**edit, 'building_id': 'w999999'})),
+            ('duplicate furniture target', (edit, edit)),
+            ('two finite numbers', ({**edit, 'translation_m': [float('nan'), 0]},)),
+            ('source position mismatch', ({**edit, 'expected_position_m': moved['position_m']},)),
+            ('leave its room', ({**edit, 'translation_m': [10_000, 0]},)),
+            ('collide with furniture', ({**edit, 'translation_m': overlap},)),
+        ]
+        for message, invalid_edits in cases:
+            with self.subTest(message=message):
+                result = build_with_edits(*invalid_edits)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr or result.stdout)
+                self.assertEqual(self.output.read_bytes(), html_bytes)
+                self.assertEqual(report.read_bytes(), report_bytes)
+
+        alias_result = self.build(*options, '--interior-edits', report, config=config)
+        self.assertNotEqual(alias_result.returncode, 0)
+        self.assertIn('Use separate files', alias_result.stderr or alias_result.stdout)
+        self.assertEqual(self.output.read_bytes(), html_bytes)
+        self.assertEqual(report.read_bytes(), report_bytes)
+
+        overlay.write_text(json.dumps({'version': 1, 'edits': [edit]}), encoding='utf-8')
+        shell_result = self.build(*options, '--interior-stage', 'shell', '--interior-edits', overlay, config=config)
+        self.assertNotEqual(shell_result.returncode, 0)
+        self.assertIn('Interior edits require', shell_result.stderr or shell_result.stdout)
+        self.assertEqual(self.output.read_bytes(), html_bytes)
+        self.assertEqual(report.read_bytes(), report_bytes)
+
+        landscape = self.build('--focus', 'landscape', '--interior-edits', overlay, config=self.landscape_city)
+        self.assertNotEqual(landscape.returncode, 0)
+        self.assertIn('--interior-edits requires a street build', landscape.stderr or landscape.stdout)
+        self.assertEqual(self.output.read_bytes(), html_bytes)
+
+    def test_director_is_shared_across_new_and_archived_streets(self):
+        self.assert_success(self.build('--flat'))
+        data = self.embedded('directorData')
+        self.assertEqual(data['start'], 'cinema')
+        self.assertGreaterEqual(len(data['shots']), 2)
+        original = self.output.read_text(encoding='utf-8')
+        renewed = reframe(self.output, 'atlas')
+        self.assertEqual(original, self.output.read_text(encoding='utf-8'))
+        before, after = Blocks(original), Blocks(renewed)
+        check_preserved(before, after)
+        self.assertEqual(after.data('directorData'), {**data, 'start': 'atlas'})
+        self.assertEqual(before.data('roomDesignData'), after.data('roomDesignData'))
+        self.assertEqual(before.data('roomGalleryData'), after.data('roomTourData'))
+        self.assertIn('function createRoomGuide', renewed)
+        self.assertIn('function bakeRoomIrradiance', renewed)
+        self.assertIn('function createLens', renewed)
+        self.assertIn('function createPostcard', renewed)
+        damaged = Blocks(renewed)
+        damaged.items['roomGalleryData'] = ['null']
+        with self.assertRaises(ValueError):
+            check_preserved(before, damaged)
+
+    def test_gallery_can_disable_the_director_or_open_in_atlas(self):
+        config = self.work / 'custom.json'
+        config.write_bytes(self.city.read_bytes())
+        options = self.work / 'custom.gallery.json'
+        options.write_text(json.dumps({'director': {'start': 'atlas', 'views': []}}), encoding='utf-8')
+        self.assert_success(self.build('--flat', config=config))
+        self.assertEqual(self.embedded('directorData')['start'], 'atlas')
+        options.write_text(json.dumps({'director': False}), encoding='utf-8')
+        self.assert_success(self.build('--flat', config=config))
+        self.assertNotIn('directorData', Blocks(self.output.read_text(encoding='utf-8')).items)
+        self.assertNotIn('function createPostcard', self.output.read_text(encoding='utf-8'))
+        self.assert_success(self.build('--flat', '--overview-only'))
+        self.assertNotIn('directorData', Blocks(self.output.read_text(encoding='utf-8')).items)
+
     def test_explicit_flat_city(self):
         self.assert_success(self.build('--flat'))
         self.assertEqual(self.embedded('cityData')['brand'], 'v1beworld')
@@ -102,6 +217,8 @@ class OfflineWorldBuildTest(unittest.TestCase):
         self.assertNotIn('indoorEntrances', self.embedded('sceneData'))
         self.assertNotIn('id="interiorIndex"', self.output.read_text(encoding='utf-8'))
         self.assertEqual(self.embedded('roomGalleryData'), [])
+        for feature in ('roomDesignData', 'roomTourData', 'roomFittings', 'roomLabels'):
+            self.assertNotIn(feature, Blocks(self.output.read_text(encoding='utf-8')).items)
 
     def test_road_grading_retains_longitudinal_slope(self):
         frame = PlotFrame({'lat': 35, 'lon': 135, 'rotation': 17, 'size': 60})
@@ -254,8 +371,14 @@ class OfflineWorldBuildTest(unittest.TestCase):
         scene = self.prepare_landscape()
         self.assert_success(self.build('--focus', 'landscape', scene=scene, config=self.landscape_city))
         self.assertIn('<script type="text/plain" id="nature">', self.output.read_text(encoding='utf-8'))
+        self.assertEqual(self.embedded('directorData')['start'], 'cinema')
+        edition = reframe(self.output)
+        self.output.write_text(edition, encoding='utf-8')
+        self.assertEqual(reframe(self.output), edition)
         self.assertIn('groundElevation', self.embedded('cityData'))
         self.assertEqual(self.embedded('roomGalleryData'), [])
+        for feature in ('roomDesignData', 'roomTourData', 'roomFittings', 'roomLabels'):
+            self.assertNotIn(feature, Blocks(self.output.read_text(encoding='utf-8')).items)
         self.assertEqual(set(self.embedded('editions')), {'en', 'zh-Hans', 'zh-Hant'})
         self.assertEqual(self.embedded('cityData')['brand'], 'v1beworld')
 
@@ -338,4 +461,5 @@ class OfflineWorldBuildTest(unittest.TestCase):
         self.assertEqual(set(self.embedded('editions')), {'en', 'zh-Hans', 'zh-Hant'})
         html = self.output.read_text(encoding='utf-8')
         self.assertIn('href="second.html">Second landscape</a>', html)
+        self.assertIn('href="second.html">Second landscape</a>', reframe(self.output))
         self.assertIn('href="first.html" aria-current="page">First landscape</a>', html)

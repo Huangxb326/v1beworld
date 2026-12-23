@@ -8,6 +8,7 @@ The download covers more than the plot (a margin on every side), so plot.py can 
 keep famous buildings whole. Only the Python standard library is used. Data: (c) OpenStreetMap contributors, ODbL.
 """
 import argparse, json, math, ssl, time, urllib.error, urllib.parse, urllib.request
+from http.client import IncompleteRead
 from pathlib import Path
 
 UA = 'v1beworld/1.0 (OpenStreetMap extract for an illustrated city diorama)'
@@ -16,7 +17,7 @@ OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private
 OSM_MAP = 'https://www.openstreetmap.org/api/0.6/map.json'
 NOMINATIM = 'https://nominatim.openstreetmap.org/search'
 PHOTON = 'https://photon.komoot.io/api/'
-PROVIDER_ERRORS = (OSError, RuntimeError, ValueError, TypeError, KeyError, IndexError)
+PROVIDER_ERRORS = (OSError, IncompleteRead, RuntimeError, ValueError, TypeError, KeyError, IndexError)
 
 
 def get(url, data=None, timeout=180):
@@ -71,11 +72,15 @@ def map_payload(raw):
 
 
 def osm_snapshot(bounds, max_splits=3):
-    """Request a public OSM API map snapshot. Split only on the server's size limit."""
+    """Request a public OSM API map snapshot. Split oversized or truncated responses."""
     south, west, north, east = bounds
     bbox = ','.join(f'{coord:.7f}' for coord in (west, south, east, north))
     try:
         return map_payload(get(f'{OSM_MAP}?bbox={bbox}', timeout=30))
+    except IncompleteRead as error:
+        # Retry a truncated transfer as smaller tiles, never as a partial map.
+        if not max_splits or not error.partial:
+            raise
     except urllib.error.HTTPError as error:
         reason = error.read(500).lower()
         size_limit = error.code in (400, 509) and any(term in reason for term in

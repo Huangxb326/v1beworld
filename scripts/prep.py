@@ -83,7 +83,8 @@ def main():
     lat0, lon0, rot, size = plot['lat'], plot['lon'], plot['rotation'], plot['size']
     half = size / 2
     from plot_frame import PlotFrame
-    P = PlotFrame(plot).to_xy
+    frame = PlotFrame(plot)
+    P = frame.to_xy
 
     SQ = box(-half, -half, half, half)
     BIG = SQ.buffer(30, join_style=2)
@@ -401,8 +402,10 @@ def main():
     boats = []
     # boats only where the water is wide enough to moor them (a harbour, the sea, a river or canal over ~12 m): never on streams
     wide = water_u.buffer(-6).buffer(6.2).intersection(water_u) if not water_u.is_empty else Polygon()
-    if not wide.is_empty and wide.area > 300:
-        sea = wide.intersection(SQ.buffer(-2))
+    # A river in the padded OSM extract may miss the entire plate. Never
+    # sample an empty clipping result (its bounds are NaN in Shapely).
+    sea = wide.intersection(SQ.buffer(-2))
+    if wide.area > 300 and sea.area > 0:
         land_edge = water_u.boundary.intersection(SQ.buffer(-3))
         quay = unary_union([car_u, walk_u, pave_u]).buffer(6)
         edges = [l for l in (getattr(land_edge, 'geoms', None) or [land_edge]) if l.geom_type == 'LineString']
@@ -661,6 +664,8 @@ def main():
         'trees': trees, 'species': species, 'routes': routes, 'markings': markings, 'centerlines': centerlines,
         'pois': pois, 'furniture': furniture, 'entrances': entrances,
     }
+    if frame.subject is not None:
+        scene['meta']['subject'] = frame.subject
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, 'w', encoding='utf-8') as stream:
         json.dump(scene, stream, ensure_ascii=False, separators=(',', ':'))

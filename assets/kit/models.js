@@ -347,21 +347,23 @@ const WX = {
 };
 function weather(kind, t, half, zAt = () => 0, contains = null){
   const W = WX[kind]; if (!W) return '';
+  const localRain = typeof CITY!=='undefined' && CITY.taiO && W.len;
+  const length = localRain ? Math.min(W.len,18*UPX) : W.len;
   const h = (i, k) => { const x = Math.sin(i*127.1 + k*311.7) * 43758.5453; return x - Math.floor(x); };
   let d = '';
-  const N = PHONE ? Math.round(W.n * .6) : W.n;   // fewer on a phone's small screen
+  const N = Math.round(W.n * (PHONE ? .6 : 1) * (localRain ? 3 : 1));   // fewer on a phone's small screen
   for (let i = 0; i < N; i++){
     let x = (h(i, 1) - .5) * 2 * half, y = (h(i, 2) - .5) * 2 * half;
     if(contains && !contains(x,y))continue;
     const z0 = zAt(x, y), span = W.top - z0, z = z0 + span - ((t * W.v * (.8 + h(i, 3)*.4) + h(i, 4) * span) % span);
     if (W.drift){ const ph = t * .7 + h(i, 5) * 6.3; x += Math.sin(ph) * W.drift; y += Math.cos(ph * .8) * W.drift * .6; }
     const [X, Y] = P(x, y, z);
-    if (W.len){ const [X2, Y2] = P(x + W.len*.12, y + W.len*.08, z - W.len); d += `M${f(X)} ${f(Y)}L${f(X2)} ${f(Y2)}`; }
+    if (W.len){ const [X2, Y2] = P(x + length*.12, y + length*.08, z - length); d += `M${f(X)} ${f(Y)}L${f(X2)} ${f(Y2)}`; }
     else d += `M${f(X)} ${f(Y)}h0`;
   }
   const w = W.w * INK_K;
   return (W.edge ? `<path d="${d}" fill="none" stroke="${W.edge}" stroke-opacity=".55" style="stroke-width:${(w + .35*INK_K).toFixed(2)}" stroke-linecap="round"/>` : '')
-    + `<path d="${d}" fill="none" stroke="${W.col}" stroke-opacity="${W.op}" style="stroke-width:${w.toFixed(2)}" stroke-linecap="round"/>`;
+    + `<path d="${d}" fill="none" stroke="${localRain ? "#cadfe9" : W.col}" stroke-opacity="${localRain ? .4 : W.op}" style="stroke-width:${w.toFixed(2)}" stroke-linecap="round"/>`;
 }
 // Space-time reservations include actual vehicle dimensions and the entire swept turn.
 // A new trip is admitted at the edge once its passage is clear, including the exit
@@ -377,7 +379,8 @@ function measuredLane(record){
     const a=directions[Math.max(0,i-1)],b=directions[Math.min(i,directions.length-1)],l=Math.hypot(a[0]+b[0],a[1]+b[1]);
     return l>.01?[(a[0]+b[0])/l,(a[1]+b[1])/l]:b;
   });
-  return {pts,cum,tangent,len:cum[cum.length-1],ends:[true,true],off:0,ways:record.ways||[],junctions:record.junctions};
+  const shelter = record.shelter && cum[pts.findIndex(p=>p[0]===record.shelter[0] && p[1]===record.shelter[1])];
+  return {pts,cum,tangent,shelter,len:cum[cum.length-1],ends:[true,true],off:0,ways:record.ways||[],junctions:record.junctions};
 }
 function laneSegment(path,s){
   let lo=0,hi=path.cum.length-1;
@@ -460,7 +463,9 @@ function streetSimulation(feeds,capacity,warmup=120){
     const shape=m?[m.L/2+.36,m.W/2+.09]:kind==='bike'?[1.11,.39]:[.39,.35];
     const props=kind==='car'?carProps(id):kind==='bike'?bikeLook(id):pedDressed(id);
     const actor={id,kind,path,shape,...props};
-    let attempt=book(actor,tick,cruise);
+    // Reserve the whole pause under the eaves so other walkers still yield.
+    const shelter=kind==='ped' && path.shelter && SEASON.wet && !props.umb;
+    let attempt=shelter ? book(actor,tick,cruise*1.22,path.shelter,6+id%7) : book(actor,tick,cruise);
     if(!attempt.ok && kind!=='ped'){
       // A crossing conflict can be resolved with a brief, bounded yield on the approach.
       const relevant=path.junctions.filter(j=>j<attempt.blocked+7 && j>8 && attempt.blocked-j<15);

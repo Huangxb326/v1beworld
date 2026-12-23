@@ -143,6 +143,10 @@ def main():
                     'for small plots in Switzerland (default: Terrarium tiles)')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
+    if __package__:
+        from . import relief
+    else:
+        import relief
     frame = None
     if a.plot:
         sys.path.insert(0, os.path.dirname(HERE))
@@ -278,6 +282,8 @@ def main():
     areas = {k: [] for k in AREA}; conifer = []
     lines = {'path': [], 'road': [], 'stream': [], 'wash': [], 'river': [], 'lift': [], 'rail': []}; points = []; buildings = []
     stair_tags = {}
+    cliffs, mapped_trees = [], []
+    recovered_woods = False
     lines['steps'] = []; coast = []; sea_u = Polygon()
     for el in osm.get('elements', []):
         t = el.get('tags') or {}
@@ -289,7 +295,17 @@ def main():
                     'viewpoint' if t.get('tourism') == 'viewpoint' else 'hut' if t.get('tourism') in ('alpine_hut', 'wilderness_hut') else
                     'arch' if t.get('natural') == 'arch' else 'rock' if t.get('natural') in ('rock', 'stone') else
                     'place' if t.get('place') else t.get('tourism') or '')
+            if t.get('natural') == 'tree':
+                species = 'conifer' if t.get('leaf_type') == 'needleleaved' else 'wood'
+                measured = relief.metres(t.get('height')) or (18 if species == 'conifer' else 14)
+                mapped_trees.append([round(x, 1), round(y, 1), species,
+                                     round(min(2., measured / (18 if species == 'conifer' else 14)), 2)])
             if kind: points.append({'x': round(x, 1), 'y': round(y, 1), 'kind': kind, 'name': t.get('name:en') or t.get('name') or '', 'ele': t.get('ele') or '', 'id': el['id']})
+            if kind == 'waterfall':
+                for tag, key in (('height', 'drop'), ('width', 'width')):
+                    v = relief.metres(t.get(tag))
+                    if v:
+                        points[-1][key] = v
             continue
         shapes = []
         if el['type'] == 'way' and el.get('geometry'):
@@ -302,6 +318,11 @@ def main():
                 try:
                     g = unary_union(list(polygonize(unary_union(outer))))
                     if inn: g = g.difference(unary_union(list(polygonize(unary_union(inn)))))
+                    if AREA['wood'](t) and not g.intersects(SQ):
+                        local = relief.edge_woods(outer, inn, SQ)
+                        if not local.is_empty:
+                            g = g.union(local)
+                            recovered_woods = True
                     shapes.append(('poly', g))
                 except Exception: pass
         if t.get('natural') == 'coastline':                         # the sea: land lies to the left of a coastline way (OpenStreetMap rule)
@@ -321,7 +342,13 @@ def main():
             if g is not None and t.get('building') and kind != 'poly':
                 buildings.append(g); continue
             if kind == 'poly': continue
+            if len(c) < 2:
+                continue
             ln = LineString(c); hw = t.get('highway')
+            if t.get('natural') == 'cliff':
+                cliffs.append(ln)
+            if t.get('waterway') and (t.get('tunnel') not in (None, 'no') or t.get('covered') == 'yes'):
+                continue
             if hw and t.get('tunnel') not in (None, 'no'): continue
             if t.get('waterway') in ('river', 'canal'): lines['river'].append(ln)
             elif t.get('waterway') in ('stream', 'ditch', 'drain'): lines['wash' if t.get('intermittent') == 'yes' or t.get('seasonal') else 'stream'].append(ln)
@@ -366,6 +393,7 @@ def main():
     # ---- still water lies flat: a lake or a slow river is pressed to one height, so its surface is level
     water_u = unary_union(areas['water']).buffer(0) if areas['water'] else Polygon()
     if lines['river'] and water_u.is_empty: water_u = unary_union([l.buffer(max(5, d * .7)) for l in lines['river']])
+    still_mask = np.zeros_like(Z, bool)
     if not water_u.is_empty:
         lab, cnt = ndimage.label(raster([(water_u, 1)]) > 0)
         still = max(4, (float(Z.max()) - float(Z.min())) * .04)
@@ -375,10 +403,26 @@ def main():
                 # Near-bank DEM samples often include the adjacent cliff. Use the deeper interior.
                 core = ndimage.binary_erosion(sel, iterations=2)
                 Z[sel] = np.median(Z[core]) if core.any() else np.median(v)
-            elif v.size >= 4 and np.percentile(v, 90) - np.percentile(v, 10) < still: Z[sel] = np.percentile(v, 25)
+                still_mask |= sel
+            elif v.size >= 4 and np.percentile(v, 90) - np.percentile(v, 10) < still:
+                Z[sel] = np.percentile(v, 25)
+                still_mask |= sel
     if not sea_u.is_empty:                                                            # the sea surface is at sea level; land stays above it
         sea_m = raster([(sea_u, 1)]) > 0; Z[sea_m] = 0.0; Z[~sea_m] = np.maximum(Z[~sea_m], 1.0)
     shaped = []
+    falls = []
+    if shaper is None and not water_u.is_empty:
+        wet = lab > 0
+        if not sea_u.is_empty:
+            still_mask &= ~sea_m
+            stone = raster([(g, 1) for g in areas['rock']]) > 0
+            breaks = raster([(ln.buffer(d*.65), 1) for ln in cliffs if ln.intersects(SQ)]) > 0
+            if relief.coast_profile(Z, idx, sea_m, breaks, stone, dem_meta['px']):
+                shaped.append('rock profile at mapped coast')
+        if relief.bank_profile(Z, still_mask, d, dem_meta['px'], wet):
+            shaped.append('blended still-water margins')
+        falls = relief.cascades(Z, idx, wet, lines['river']+lines['stream'], points)
+        shaped.extend('mapped waterfall, %g m drop' % f['drop'] for f in falls)
     if shaper is not None:
         wmask = raster([(water_u, 1)]) > 0 if not water_u.is_empty else np.zeros(Z.shape, bool)
         shaped = shaper.shape(Z, idx, d, lambda g: raster([(g, 1)]) > 0, wmask, lines['river'] + lines['stream'])
@@ -440,14 +484,27 @@ def main():
                 else: out.append(pts)
         if out: drape[name] = out
     # ---- trees in mapped woods; illustrative plants on open ground if asked
-    rng = np.random.default_rng(7); trees = []
+    rng = np.random.default_rng(7); trees = list(mapped_trees)
+    occupied = [water_u.buffer(1.6), *buildings]
+    for name, clearance in (('road', 3.6), ('path', 1.6), ('steps', 1.6), ('stream', 1.4), ('rail', 3.)):
+        occupied.extend(l.buffer(clearance) for l in lines[name] if l.intersects(SQ))
+    occupied.extend(Point(x,y).buffer(3.8) for x,y,_,_ in mapped_trees)
+    blocked = prep(unary_union(occupied))
     wood_u = unary_union(areas['wood']).intersection(SQ).buffer(0) if areas['wood'] else Polygon()
     if not wood_u.is_empty:
         sp = a.tree_spacing or max(9, math.sqrt(wood_u.area / 4500)); pw2 = prep(wood_u); pc = prep(unary_union(conifer)) if conifer else None
         for yy in np.arange(-half + sp / 2, half, sp):
             for xx in np.arange(-half + sp / 2, half, sp):
                 x, y = xx + rng.uniform(-.42, .42) * sp, yy + rng.uniform(-.42, .42) * sp
-                if pw2.contains(Point(x, y)): trees.append([round(x, 1), round(y, 1), 'conifer' if pc and pc.contains(Point(x, y)) else 'wood', round(float(rng.uniform(.75, 1.25)), 2)])
+                pt = Point(x, y)
+                if not SQ.contains(pt) or not pw2.contains(pt) or blocked.covers(pt):
+                    continue
+                j, i = round((y+half)/d), round((x+half)/d)
+                if 0 < j < n-1 and 0 < i < n-1:
+                    gradient = math.hypot(inner[j+1,i]-inner[j-1,i], inner[j,i+1]-inner[j,i-1])/(2*d)
+                    if gradient > 1.55:
+                        continue
+                trees.append([round(x, 1), round(y, 1), 'conifer' if pc and pc.contains(pt) else 'wood', round(float(rng.uniform(.75, 1.25)), 2)])
     scat = {}
     if a.scatter:
         kind, sp = a.scatter.split(':'); sp = float(sp)
@@ -471,6 +528,15 @@ def main():
              'height': b64(np.round((inner - lo) * 10).astype('<u2')),          # decimetres above the lowest point, row by row from y = -half
              'shadow': b64(cut(shadow)), 'cover': b64(cut(cov).astype(np.uint8)), 'wd': b64(wd), 'ld': b64(ld), 'wfrac': b64(wfrac), 'shore': pieces,
              'lines': drape, 'trees': trees, 'points': points, 'buildings': blds}
+    if shaper is None:
+        scene['meta']['hydrology'] = {'drops': falls}
+        shore_rocks, brush = relief.margins(inner, d, cut(cov), wm, blocked, not sea_u.is_empty)
+        if shore_rocks or brush:
+            scene['margins'] = {'rock': shore_rocks, 'brush': brush}
+    if recovered_woods:
+        scene['meta']['joinedWoodland'] = True
+    if frame and frame.subject is not None:
+        scene['meta']['subject'] = frame.subject
     json.dump(scene, open(a.out, 'w'), separators=(',', ':'))
     print(f'water {wm.mean() * 100:.1f}% of the plot, {len(pieces)} shoreline pieces; shade {(cut(shadow) > 127).mean() * 100:.1f}%; cover {({c: int((cut(cov) == i).sum()) for i, c in enumerate(CLASSES) if i and (cut(cov) == i).any()})}; '
           f'lines {({k: len(v) for k, v in drape.items()})}; {len(trees)} plants; {len(points)} named points; {len(blds)} buildings')

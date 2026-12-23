@@ -67,7 +67,8 @@ node SKILL_DIR/scripts/render.mjs v1beworld-place.html --out shots --view iso,bi
   horizontal treads and risers, with map counts taking priority. Bridges and water crossings retain separate deck
   profiles. Use `--no-grade-roads`, `--no-grade-footways` or `--no-grade-stairs` to skip a pass. Walk the stairs and
   inspect footways, junctions and entrances in both styles. Compare both banks in mixed waterfall scenes.
-- The right-hand interior gallery photographs up to eight different enterable buildings in this scene. On mobile it becomes a horizontal strip below the panorama. The browser renders the thumbnails offline from the embedded rooms as the page opens. Both styles and the click-through visit use the same camera pose. A scene with fewer rooms shows the available rooms. The gallery disappears when there are none.
+- Standard interactive builds open in Cinema. Inspect the opening shot on a wide and a narrow screen, play the sequence and check the main subject in a second available condition. The [cinema guide](references/cinema.md) covers local checks. Use Atlas for the full model, references and walking. Set `director.start` to `atlas` in the gallery configuration if the user wants the model first.
+- The right-hand interior gallery photographs up to eight different enterable buildings in this scene. On mobile it becomes a horizontal strip below the panorama. The browser renders the thumbnails offline from the embedded rooms when the atlas opens. Both styles and the click-through visit use the same camera pose. A scene with fewer rooms shows the available rooms. The gallery disappears when there are none.
 - Check several thumbnails against the rooms they open. Switch rendering style in the overview and inside a room, return to the overview, and check the mobile strip. Write new outputs to a fresh destination when keeping earlier previews.
 - Deliver the single HTML and a short summary of the actual plot, landmarks, landforms, sources and illustrative details.
 
@@ -122,9 +123,10 @@ node SKILL_DIR/scripts/render.mjs v1beworld-place.html --out shots --view iso,bi
   and `build.py` handle street scenes. `render.mjs` checks pages in a browser. `vivid.py` enriches colour for comparison
   with photographs.
 - `assets/kit/` contains the shared projection, models, figures, foliage and rendering. `assets/gallery/` contains
-  the v14 page, language strings and room photograph renderer. `scripts/gallery_rooms.py` chooses the indoor cameras.
+  the v14 page, Cinema, language strings and room photograph renderer. `scripts/gallery_rooms.py` chooses the indoor cameras.
+- `scripts/director.py` compiles exterior shots from the scene. `scripts/reframe.py` packages trusted v14 archives in a separate folder. `scripts/check_cinema.swift` and `scripts/review_cinema.py` verify and compare exports.
 - `scripts/nature/` contains landscape preparation, shaping, packaging and add-ons. `assets/nature/` contains the renderer.
-- The [release preview checks](README.md#offline-release-previews) validate the 100 numbered HTML files when the
-  project includes the preview collection and catalog. Build regressions use separate developer fixtures.
+- In a full checkout, the [release preview checks](README.md#local-catalog-checks) validate the 100 scenes in
+  `docs/worlds/`. The skill can generate new scenes without the website or its catalog.
 
 Licence: PolyForm Noncommercial 1.0.0 (see LICENSE). Map data is under the OpenStreetMap ODbL. Original project by April Zhu.

@@ -62,7 +62,8 @@ function installLanguageMenu(translations, defaultStrings, onChange) {
   function restoreLanguage() {
     try {
       const saved = sessionStorage.getItem(storageKey);
-      if (Object.hasOwn(editions, saved) && saved !== edition) {
+      if (Object.hasOwn(editions, saved)) {
+        if (saved === edition) return true;
         showEdition(saved);
         return true;
       }
@@ -72,7 +73,11 @@ function installLanguageMenu(translations, defaultStrings, onChange) {
     return false;
   }
 
-  restoreLanguage();
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (Object.hasOwn(editions, requested)) showEdition(requested);
+  else if (!restoreLanguage() && /^zh\b/i.test(navigator.language)) {
+    showEdition(/Hant|-(TW|HK|MO)\b/i.test(navigator.language) ? 'zh-Hant' : 'zh-Hans');
+  }
   window.addEventListener('pageshow', (event) => {
     if (event.persisted && restoreLanguage()) onChange(edition, editions[edition]);
   });
@@ -124,6 +129,11 @@ function installLanguageMenu(translations, defaultStrings, onChange) {
   return {
     get code() { return edition; },
     get words() { return editions[edition]; },
+    select(code) {
+      if (code === edition || !Object.hasOwn(editions,code)) return;
+      showEdition(code);
+      onChange(code,editions[code]);
+    },
   };
 }
 

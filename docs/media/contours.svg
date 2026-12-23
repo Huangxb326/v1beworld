@@ -1,0 +1,35 @@
+<svg viewBox="0 0 976 720" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <path id="ridge" vector-effect="non-scaling-stroke" d="M-473 330C-403 241-443 198-293 158S-216 97-240 60S-189-44-118-33C-66-25-61-62-96-81S-221-52-256-101S-314-96-383-117S-392-200-441-251Q-480-287-531-306L-256-514 252-526Q328-424 413-302C478-199 326-224 394-151S588-131 540-14C478 99 353-6 372 52S449 131 327 143S143 150 174 210C197 272 369 219 350 276S184 337 113 390Q24 456-91 412T-473 330Z"/>
+  </defs>
+  <g stroke="#b0d397" stroke-width=".75" transform="translate(460 347)">
+    <use href="#ridge" transform="rotate(0.00) scale(0.190)" stroke-opacity=".95"/>
+    <use href="#ridge" transform="rotate(0.53) scale(0.227)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(1.06) scale(0.264)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(1.59) scale(0.301)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(2.12) scale(0.338)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(2.65) scale(0.375)" stroke-opacity=".95"/>
+    <use href="#ridge" transform="rotate(3.18) scale(0.412)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(3.71) scale(0.449)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(4.24) scale(0.486)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(4.77) scale(0.523)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(5.30) scale(0.560)" stroke-opacity=".95"/>
+    <use href="#ridge" transform="rotate(5.83) scale(0.597)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(6.36) scale(0.634)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(6.89) scale(0.671)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(7.42) scale(0.708)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(7.95) scale(0.745)" stroke-opacity=".95"/>
+    <use href="#ridge" transform="rotate(8.48) scale(0.782)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(9.01) scale(0.819)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(9.54) scale(0.856)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(10.07) scale(0.893)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(10.60) scale(0.930)" stroke-opacity=".95"/>
+    <use href="#ridge" transform="rotate(11.13) scale(0.967)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(11.66) scale(1.004)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(12.19) scale(1.041)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(12.72) scale(1.078)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(13.25) scale(1.115)" stroke-opacity=".95"/>
+    <use href="#ridge" transform="rotate(13.78) scale(1.152)" stroke-opacity=".54"/>
+    <use href="#ridge" transform="rotate(14.31) scale(1.189)" stroke-opacity=".54"/>
+  </g>
+</svg>

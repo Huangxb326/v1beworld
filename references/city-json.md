@@ -141,6 +141,22 @@ poplar).
 
 Place `gallery.json` next to `city.json`. For a custom config filename such as `harbour.json`, use `harbour.gallery.json`. The builder embeds the text and all three language editions in the HTML. Older configurations can build with the shared interface and default captions.
 
-Set `locales.en`, `locales.zh-Hans` and `locales.zh-Hant`. Each edition can supply `name`, `region`, `description`, `scene` (an accessible canvas label), `climate`, `archive_intro`, `record` and `interpret`. Key `titles` by the IDs in `city.views`. Key `conditions` by season and occasion ID, with `label`, `text`, `source` and `url` for each. The `notes`, `legend` and `credits` lists use the same fields and ordering as the city configuration. Keep names of sources and reference links with their translations. Set `sourceLocale` if the underlying city configuration is written in a language other than English. The optional `palette` accepts `paper` or `sage`. An optional `opening` camera, `portraitPitch` and `season` can set an authored opening composition. The gallery fits the whole scene to the available screen by default.
+Set `locales.en`, `locales.zh-Hans` and `locales.zh-Hant`. Each edition can supply `name`, `region`, `description`, `scene` (an accessible canvas label), `climate`, `archive_intro`, `record` and `interpret`. Key `titles` by the IDs in `city.views`. Key `conditions` by season and occasion ID, with `label`, `text`, `source` and `url` for each. The `notes`, `legend` and `credits` lists use the same fields and ordering as the city configuration. Keep names of sources and reference links with their translations. Set `sourceLocale` if the underlying city configuration is written in a language other than English. The optional `palette` accepts `paper` or `sage`. An optional `opening` camera, `portraitPitch` and `season` can set an authored opening composition. The atlas fits the whole scene to the available screen by default.
 
 The build computes room IDs and camera positions directly from generated floor plans. The browser makes each thumbnail using the selected rendering style.
+
+## Cinema
+
+The optional `director` field belongs in `gallery.json` or the corresponding `*.gallery.json`. An ordinary interactive scene starts in Cinema. To start in Atlas and keep the Cinema button, set the following option.
+
+```json
+{
+  "director": { "start": "atlas" }
+}
+```
+
+`start` accepts `cinema` or `atlas`. The optional `views` array lists up to six distinct IDs from `city.views` in the desired order. Omitting it uses the first four authored views. An empty array requests automatic selection from the map. If fewer than two views are selected, the compiler fills the remaining slots from the scene. The last stop on the manual arrows always shows the entire model. Cinema may reframe a shot to keep its subject and surroundings visible. Original atlas cameras and their captions stay available.
+
+The film uses the existing localized description for its title card. It can lead with a generated wide shot and skip a repeated view. A second condition is shown when the subject visibly changes. The compiler derives these choices from the existing scene, so no additional per-place options are required.
+
+Set `"director": false` to omit Cinema from the page. The paused street overview and the dedicated harbour presentation keep their own controls. See the [cinema guide](cinema.md) for URL options, playback, offline checks and examples.

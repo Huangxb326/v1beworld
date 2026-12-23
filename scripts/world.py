@@ -129,6 +129,8 @@ def build(args):
     native_scene = isinstance(scene.get('height'), str) and 'grid' in scene.get('meta', {})
     landscape = args.focus == 'landscape' or (args.focus == 'auto' and (native_scene or 'styles' not in city))
     if landscape:
+        if getattr(args, 'interior_edits', None):
+            raise ValueError('--interior-edits requires a street build')
         return build_landscape(args, scene_path, scene, config, native_scene)
     if native_scene or 'buildings' not in scene:
         raise ValueError('street focus needs the street scene from prepare')
@@ -138,6 +140,14 @@ def build(args):
     if args.terrain and (args.geotiff or args.smooth is not None or args.grid is not None):
         raise ValueError('--terrain supplies the sampled grid; remove the elevation sampling options')
 
+    # Older prepared maps kept the initial pick only in plot.json. Reuse
+    # it for this exact frame, never for a different --scene.
+    if not args.scene and 'subject' not in scene['meta'] and (args.work / 'plot.json').is_file():
+        plot = read_json(args.work / 'plot.json')
+        if all(scene['meta'].get(k) == plot.get(k) for k in FRAME_KEYS):
+            point = PlotFrame(plot).subject
+            if point is not None:
+                scene['meta']['subject'] = point
     city['brand'] = 'v1beworld'
     terrain = None
     if not args.flat:

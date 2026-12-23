@@ -83,6 +83,8 @@ def build(scene_path, city_path, out, nav=''):
     additions = (
         ' Source-guided elevation adjustments are illustrative.' if meta.get('shaped') else '',
         ' Some water or vegetation was added by hand.' if meta.get('added') else '',
+        ' Riverbank plants and shoreline boulders are illustrative.' if scene.get('margins') else '',
+        ' Woodland boundaries are joined outside the frame.' if meta.get('joinedWoodland') else '',
     )
     map_note = (
         f"The square is turned {meta['rotation']:g}°. Water, trails, roads, vegetation and named points "

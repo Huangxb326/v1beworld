@@ -1,4 +1,5 @@
 """Verify the map providers with fixtures and an opt-in live Photon check."""
+from http.client import IncompleteRead
 import io
 import json
 import os
@@ -26,6 +27,14 @@ class MapSnapshotTest(unittest.TestCase):
 
 
 class MapFallbackTest(unittest.TestCase):
+    def test_interrupted_response_advances_to_next_mirror(self):
+        partial = IncompleteRead(b'{"elements":[')
+        with patch.object(fetch_osm, 'OVERPASS', ['first', 'second']), \
+                patch.object(fetch_osm, 'get', side_effect=[partial, b'{"elements":[]}']) as request:
+            data, provider = fetch_osm.fetch_map((21, 112, 22, 114))
+        self.assertEqual([call.args[0] for call in request.call_args_list], ['first', 'second'])
+        self.assertEqual((provider, data), ('second', {'elements': []}))
+
     def test_geocoder_fallback_preserves_coordinate_order(self):
         def respond(url, **kwargs):
             if url.startswith(fetch_osm.NOMINATIM):
@@ -55,6 +64,20 @@ class MapFallbackTest(unittest.TestCase):
         self.assertEqual(provider, fetch_osm.OSM_MAP)
         self.assertEqual(world.expand_snapshot_geometry(snapshot)['elements'][-1]['geometry'],
                          [{'lat': 21, 'lon': 112}, {'lat': 22, 'lon': 114}])
+
+    def test_truncated_snapshot_uses_only_complete_tiles_and_limits_retries(self):
+        partial = IncompleteRead(b'{"elements":[')
+        responses = [partial, b'{"elements":[{"type":"node","id":1}]}',
+                     b'{"elements":[{"type":"node","id":2}]}']
+        bounds = (22, 114, 22.01, 114.03)
+        with patch.object(fetch_osm, 'get', side_effect=responses):
+            data = fetch_osm.osm_snapshot(bounds, max_splits=1)
+        self.assertEqual([item['id'] for item in data['elements']], [1, 2])
+        for error, limit in [(partial, 0), (IncompleteRead(b''), 3)]:
+            with patch.object(fetch_osm, 'get', side_effect=error) as request:
+                with self.assertRaises(IncompleteRead):
+                    fetch_osm.osm_snapshot(bounds, max_splits=limit)
+                request.assert_called_once()
 
     def test_dense_snapshot_is_subdivided_and_deduplicated(self):
         def download(url, **kwargs):

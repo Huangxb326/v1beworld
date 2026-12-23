@@ -1,0 +1,52 @@
+<div id="harbour" hidden>
+  <div class="harbour-head">
+    <div class="harbour-brand">
+      <svg viewBox="0 0 40 36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m3 16 11-9 10 8v8M7 14v9m7-16 12-3 11 9-13 2M33 14v8M13 24v-7h4v6M2 26q4-3 9 0t9 0 9 0 9 0M5 31q3-2 7 0t8 0 8 0 7 0"/>
+      </svg>VibeWorld
+    </div>
+    <div class="harbour-tools">
+      <button id="compose"></button>
+      <button id="sound" aria-pressed="false"></button>
+      <button id="lang"></button>
+      <button id="expand"></button>
+      <button id="atlasOpen"></button>
+    </div>
+  </div>
+  <div class="harbour-caption">
+    <div class="harbour-place"><span id="island"></span></div>
+    <h1 id="harbourTitle"></h1>
+    <div class="harbour-sub"><span id="bridgeName"></span><i></i>22°15′N &nbsp; 113°52′E</div>
+  </div>
+  <div class="harbour-rail">
+    <button id="backToBridge"></button>
+    <button id="findRooms"></button>
+    <button id="enlarge"></button>
+    <button id="shrink"></button>
+  </div>
+  <div id="tourNotice" role="status" hidden></div>
+  <div class="harbour-controls">
+    <div class="harbour-travel">
+      <button id="tour"></button>
+      <button id="cross"></button>
+      <button id="door" hidden></button>
+    </div>
+    <button id="skyToggle" aria-controls="skyOptions" aria-expanded="false" hidden></button>
+    <div id="skyOptions" role="group"></div>
+    <div class="harbour-actions">
+      <button id="still"></button>
+      <button id="focusMode"></button>
+    </div>
+  </div>
+  <button id="revealHud" hidden></button>
+  <dialog id="directions">
+    <form id="directionForm">
+      <header><label for="prompt" id="promptLabel"></label><button type="button" id="dismiss"></button></header>
+      <p id="commandHelp"></p>
+      <textarea id="prompt" rows="2" maxlength="140" spellcheck="false" required></textarea>
+      <p id="response" role="status"></p>
+      <footer><button id="undo" type="button"></button><button id="apply" type="submit"></button></footer>
+    </form>
+  </dialog>
+</div>
+<button id="atlasClose" hidden></button>

@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>VibeWorld · 放映室</title>
+<style>
+:root { --ink:#10191d;--line:#eaddc527;--paper:#fff8ea;--quiet:#a6b4b7;--gold:#f7d294;--serif:"Iowan Old Style","Songti SC","Noto Serif CJK SC",serif;--mono:ui-monospace,monospace; }
+* { box-sizing:border-box; }
+html { background:var(--ink);color:var(--paper); font:15px/1.6 system-ui,sans-serif; }
+body { margin:auto; width:min(91vw,1580px); }
+h1,h2,p,figure { margin:0; }
+a { color:inherit;text-decoration:none; }
+button,input { font:inherit;color:inherit;background:transparent;border:0; }
+button,a { touch-action:manipulation; cursor:pointer; }
+button:hover,a:hover { color:var(--gold); }
+:focus-visible { outline:2px solid var(--gold);outline-offset:4px; }
+[hidden] { display:none!important; }
+header,.row,.brand,.index,.switch,.fact,.toolbar,.pill,footer { display:flex;align-items:center; }
+header,footer,.row,.toolbar { justify-content:space-between;gap:12px; }
+header { height:86px;border-bottom:1px solid var(--line); }
+.brand { letter-spacing:-1.2px;font:700 24px/1 "Avenir Next",system-ui; gap:10px; }
+.brand svg { color:var(--gold);width:36px; }
+.brand small { border-left:1px solid var(--line); margin-left:10px; padding:4px 0 4px 20px; font:500 14px/1.2 system-ui;letter-spacing:.12em; }
+.index { gap:14px;font-size:14px; }
+.index span { font:14px var(--mono);color:var(--gold); }
+main { padding:clamp(26px,3vw,54px) 0 clamp(36px,4vw,65px); }
+.screen { display:grid;grid-template-columns:minmax(0,2.05fr) minmax(285px,.95fr);gap:clamp(28px,4vw,78px);align-items:center; }
+.projector { min-width:0; }
+.switch { gap:8px;flex-wrap:wrap; }
+.switch button,#look,.round { font-size:14px;min-height:40px; padding:0 16px;border-radius:24px;white-space:nowrap; }
+.switch button { color:var(--quiet); }
+.switch button:hover { color:var(--paper); }
+.switch [aria-pressed="true"] { background:#efd9b617;color:var(--gold); }
+#versions { padding-bottom:15px; }
+#versions button { font-weight:550; letter-spacing:.05em; }
+#versions button[aria-pressed=true] { background:var(--paper);color:var(--ink); }
+#preview { display:block; position:relative; aspect-ratio:1366/844; border-radius:12px; overflow:hidden; background:#203139;box-shadow:0 16px 30px #0002; }
+#frame,#prior { display:block; width:100%;height:100%;object-fit:contain; }
+#prior { position:absolute;inset:0;background:#203139; }
+#compare { flex:none; color:var(--gold); font-size:13px; min-height:40px; padding-inline:12px;
+  border:1px solid var(--line); border-radius:30px; touch-action:none; user-select:none; -webkit-user-select:none; }
+#compare[aria-pressed=true] { background:var(--gold);color:var(--ink); }
+.versions-row { display:flex;align-items:flex-start;justify-content:space-between;gap:6px; }
+#preview.card { background:radial-gradient(ellipse at top,#435457,#1a252c); padding:3%; }
+#preview.portrait { aspect-ratio:auto;height:min(64vh,688px); }
+#preview.card img { filter:drop-shadow(0 9px 9px #0005); }
+.under { padding-top:14px; }
+.under .switch { gap:3px; }
+.under .switch button { font-size:13px;padding:0 12px; }
+#look { padding:0 14px;border:1px solid var(--line);font-size:13px;flex:none; }
+.details { min-width:0; padding-top:10px; }
+.kicker { font:13px/1.3 var(--mono);letter-spacing:.08em;white-space:nowrap; }
+.footage { color:var(--quiet); }
+.round { border:1px solid #f5e4cb50; width:40px; padding:0; display:grid;place-items:center; }
+.round svg,.pill svg { fill:none; stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6;width:19px; }
+#place { color:var(--gold);font:550 13px/1.6 system-ui;letter-spacing:.13em;margin:clamp(20px,2.4vw,44px) 0 12px; }
+#place::before { content:"";vertical-align:middle;display:inline-block;width:23px;height:1px;background:var(--gold);margin-right:12px; }
+h1 { font:650 clamp(31px,4.1vw,68px)/1.2 var(--serif);letter-spacing:.03em; text-wrap:balance; }
+h1.long { font-size:clamp(27px,3vw,48px); }
+#description { max-width:31em; color:#c3cdd0; line-height:1.9; font-size:clamp(14px,1.1vw,17px);margin:18px 0; }
+.fact { gap:10px; flex-wrap:wrap;color:#d6cfc2; font-size:13px; margin:0 0 clamp(20px,2.6vw,46px); }
+.fact span + span::before { content:"·";margin-right:10px; }
+.pill { justify-content:center;min-height:51px;border-radius:28px;gap:22px;padding:0 24px;width:fit-content;font-weight:600; background:var(--gold); color:#112227; }
+.pill:hover { background:var(--paper);color:#112227; }
+.launchers { display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap; }
+#watch { display:inline-flex; gap:9px; align-items:center; min-height:44px; color:var(--gold); font-weight:600; }
+#watch::before { content:"";border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent; }
+#watch:hover { color:var(--paper); }
+.hint { font-size:13px;color:var(--quiet);margin-top:14px; }
+#notes { color:var(--gold);font-size:13px;margin:12px 0 0; }
+.scene.review small { color:var(--gold); }
+#sequence { margin-top:30px; border-top:1px solid var(--line); padding-top:20px; }
+#sequence h2 { font-size:20px; }
+#length { color:var(--quiet); font:13px var(--mono); }
+#strip { display:grid; gap:16px; grid-auto-flow:column; grid-auto-columns:minmax(160px,1fr);
+  overflow-x:auto; padding:5px 3px 8px; margin:10px -3px 0; }
+#strip button { padding:0;text-align:left;min-width:0; }
+#strip img { width:100%; aspect-ratio:2.32; object-fit:cover; display:block;border-radius:7px; }
+#strip button[aria-pressed=true] img { box-shadow:0 0 0 2px var(--gold); }
+#strip button[aria-pressed=true] { color:var(--gold); }
+#strip .row { margin-top:8px;font-size:14px;gap:4px; }
+#strip small { color:var(--quiet);font:12px var(--mono); }
+#collection { border-top:1px solid var(--line);padding:34px 0 75px; }
+.toolbar { margin-bottom:24px; gap:22px;flex-wrap:wrap; }
+h2 { font:600 29px/1.2 var(--serif); }
+#count { font:500 14px/1 var(--mono);color:var(--gold);margin-left:9px;vertical-align:middle; }
+#filters { gap:1px;margin-right:auto; }
+#needle { width:210px;max-width:100%;border:1px solid var(--line);border-radius:32px;padding:9px 18px; }
+#needle::placeholder { color:var(--quiet); }
+#shelf { display:grid; grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 20px; }
+.scene { min-width:0; text-align:left; padding:0; }
+.thumb { overflow:hidden; background:#253135;display:block;position:relative;border-radius:9px;aspect-ratio:1.44; }
+.thumb img { display:block;width:100%;height:100%;object-fit:cover;transition:transform .45s; }
+.scene[aria-current=true] .thumb { box-shadow:0 0 0 2px var(--gold); }
+.scene:hover img { transform:scale(1.055); }
+.caption { padding:13px 0 0; align-items:baseline; }
+.caption strong { font:600 clamp(17px,1.5vw,24px)/1.33 var(--serif); }
+.caption i { font:12px var(--mono); color:#95a5a8; }
+.scene small { display:block;font-size:13px;color:var(--quiet); margin:5px 0 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+footer { padding:26px 0;border-top:1px solid var(--line); color:var(--quiet);font-size:12px; flex-wrap:wrap; }
+@media (max-width:1020px) {
+  .screen { grid-template-columns:1fr;gap:20px; }
+  .details { position:relative; padding:0; }
+  #place { margin-top:12px; }
+  h1 { font-size:38px; }
+  #description { max-width:42em;margin:12px 0; }
+  #shelf { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .fact { margin-bottom:18px; }
+  .toolbar { gap:14px; }
+}
+@media (max-width:720px) {
+  header { height:68px; }
+  .brand { font-size:19px; gap:6px; }
+  .brand svg { width:28px; }
+  .brand small { padding-left:10px;margin-left:4px;font-size:12px; }
+  .index { font-size:12px;gap:6px; }
+  .switch button,#look { padding:0 9px; font-size:13px; }
+  .switch { gap:4px; }
+  .versions-row { display:block; }
+  .under { flex-wrap:wrap; }
+  .under .switch { max-width:100%; }
+  #versions { padding-bottom:9px; }
+  #compare { margin-bottom:10px;min-height:34px;padding-inline:10px; }
+  .under { padding-top:9px;gap:5px; }
+  .under .switch button { padding:0 8px; }
+  #shelf { grid-template-columns:repeat(2,minmax(0,1fr));gap:25px 12px; }
+  .screen { gap:15px; }
+  .details .row { gap:8px; }
+  .toolbar { gap:12px 6px; }
+  #filters { width:100%; order:3; }
+  #needle { width:47%;font-size:16px; }
+  #collection { padding-top:23px; }
+  h2 { font-size:24px; }
+  .caption i { display:none; }
+  .scene small { font-size:12px; }
+  #strip { grid-auto-columns:44%;gap:12px;scroll-snap-type:x proximity; }
+  #strip button { scroll-snap-align:start; }
+}
+@media (max-width:370px) {
+  .index span { display:none; }
+  .switch button { padding:0 6px; font-size:12px; }
+  #filters button { padding:0 7px; }
+}
+@media (prefers-reduced-motion:reduce) { .thumb img { transition:none; } }
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><svg viewBox="0 0 44 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"><path d="m3 22 10-5 7-13 8 10 6 1 7 7-19 10zM3 27l19 10 19-10M13 17l9 4 6-7m-8-10 2 17 12-6m-12 6v11"/></svg>VibeWorld<small>放映室</small></div>
+  <a href="#collection" class="index"><span id="total"></span>场景索引 ↓</a>
+</header>
+<main>
+  <section class="screen" aria-label="场景预览">
+    <div class="projector">
+      <div class="versions-row">
+        <div id="versions" class="switch" role="group" aria-label="比较版本"></div>
+        <button id="compare" hidden aria-pressed="false">按住看初版</button>
+      </div>
+      <a id="preview"><img id="frame" alt=""><img hidden id="prior" alt=""></a>
+      <div class="under row">
+        <div id="sky" class="switch" role="group" aria-label="切换画面"></div>
+        <a id="look" class="row" target="_blank" rel="noopener">查看原图 ↗</a>
+      </div>
+    </div>
+    <div class="details">
+      <div class="row"><span id="ordinal" class="kicker footage"></span>
+        <div class="row"><button id="prev" class="round" aria-label="上一处"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><button id="next" class="round" aria-label="下一处"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div>
+      </div>
+      <p id="place"></p>
+      <h1 id="name" aria-live="polite"></h1>
+      <p id="description"></p>
+      <div class="fact" id="facts"></div>
+      <div class="launchers">
+        <a class="pill" id="launch">进入互动场景 <svg viewBox="0 0 24 24"><path d="M6 18 18 6H7m11 0v11"/></svg></a>
+        <a id="watch" hidden>放映短片</a>
+      </div>
+      <p class="hint" id="hint"></p>
+      <p id="notes" hidden></p>
+    </div>
+  </section>
+  <section id="sequence" hidden>
+    <div class="row"><h2>镜头顺序</h2><span id="length"></span></div>
+    <div id="strip" role="group" aria-label="查看放映画面"></div>
+  </section>
+</main>
+<section id="collection">
+  <div class="toolbar">
+    <h2>场景索引<span id="count"></span></h2>
+    <div class="switch" id="filters" role="group" aria-label="筛选场景"></div>
+    <input id="needle" type="search" placeholder="名称、地区或编号" aria-label="搜索名称、地区或编号">
+  </div>
+  <div id="shelf"></div>
+  <p hidden id="empty">未找到匹配的场景。可以换个关键词，或选择「全部」。</p>
+</section>
+<footer><span>VibeWorld · © OpenStreetMap contributors · ODbL · 各场景图鉴中列有高程及其他资料来源</span><a href="#top">返回顶部 ↑</a></footer>
+<template id="tile"><button class="scene"><span class="thumb"><img loading="lazy" decoding="async" alt=""></span><span class="caption row"><strong></strong><i></i></span><small></small></button></template>
+<script id="data" type="application/json"><!--SCENES--></script>
+<script>
+'use strict';
+const $=key=>document.getElementById(key);
+const {entries,stages,selected,inspection,baseline}=JSON.parse($('data').textContent);
+const labels=[...stages,stages.length===3?'03  放映':'放映'];
+const views=['全部','街区','景观','可进入室内','自动选景'];
+const matches=[()=>true,e=>!e.nature,e=>e.nature,e=>e.rooms,e=>e.automatic];
+if(baseline){views.push('上轮复看');matches.push(e=>e.before.length>0);}
+if(inspection){views.push('本轮复看');matches.push(e=>e.notes.length>0);}
+const final=stages.length;
+document.querySelector('.versions-row').hidden=!final;
+let index=selected, edition=final, look=0, group=0;
+const count=n=>String(n).padStart(3,'0');
+const titles={overview:'片头',track:'横移',reveal:'拉远',hold:'停留',rise:'上升',
+  push:'推进',orbit:'环绕',drift:'缓移',reprise:'换季'};
+function compare(on){
+  $('prior').hidden=!on||$('compare').hidden;
+  $('compare').setAttribute('aria-pressed',String(!$('prior').hidden));
+}
+$('compare').onpointerdown=e=>{
+  if(e.button!==0)return;
+  $('compare').setPointerCapture(e.pointerId);
+  compare(true);
+};
+$('compare').onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();compare(true);}};
+for(const type of ['pointerup','pointercancel','lostpointercapture','keyup','blur'])
+  $('compare').addEventListener(type,()=>compare(false));
+window.addEventListener('blur',()=>compare(false));
+function choices(id,names,active,callback){
+  const row=$(id);
+  row.replaceChildren();
+  names.forEach((label,i)=>{
+    const btn=document.createElement('button');
+    btn.textContent=label;
+    btn.setAttribute('aria-pressed',String(i===active));
+    btn.onclick=()=>{callback(i);$(id).children[i]?.focus({preventScroll:true});};
+    row.appendChild(btn);
+  });
+}
+function filmstrip(entry){
+  const strip=$('strip');
+  const shots=entry.states.filter(s=>s.cue);
+  $('sequence').hidden=!shots.length||edition!==final;
+  if($('sequence').hidden)return;
+  const duration=shots.reduce((sum,s)=>sum+s.cue.seconds,0);
+  $('length').textContent=shots.length+' 镜  ·  约 '+Math.round(duration)+' 秒';
+  if(strip.dataset.page!==entry.id){
+    strip.dataset.page=entry.id;
+    strip.replaceChildren();
+    for(const shot of shots){
+      const cue=shot.cue;
+      const button=document.createElement('button');
+      const picture=document.createElement('img');
+      picture.src=shot.src;picture.alt='';
+      const text=document.createElement('span'),duration=document.createElement('small');
+      text.className='row';
+      const caption=cue.kind==='reprise'?entry.states.find(s=>!s.cue&&s.id===shot.id)?.label:'';
+      text.append(String(cue.step+1).padStart(2,'0')+'  '+(caption||titles[cue.kind]||'镜头'));
+      duration.textContent=cue.seconds.toFixed(1)+' s';
+      text.append(duration);button.append(picture,text);
+      button.onclick=()=>{
+        look=entry.states.indexOf(shot);
+        render();
+        if($('frame').getBoundingClientRect().top<0)window.scrollTo(0,0);
+      };
+      strip.append(button);
+    }
+  }
+  [...strip.children].forEach((button,i)=>{
+    button.setAttribute('aria-pressed',String(entry.states[look]===shots[i]));
+  });
+}
+function render(){
+  const entry=entries[index];
+  const history=entry.history[edition];
+  const stills=[...entry.states.map((s,i)=>[s.label||(i?'变奏':'开场'),s.src]),
+    ...entry.cards.map((card,i)=>[i?'竖版':'明信片',card])];
+  if(history&&!history[entry.states[look]?.key])look=0;
+  const pose=Math.min(look,stills.length-1);
+  const isCard=edition===final&&pose>=entry.states.length;
+  const state=entry.states[pose]||entry.states[0];
+  const source=edition===final?stills[pose][1]:history[state.key]||entry.stages[edition];
+  const earlier=entry.history[0]?.[state.key];
+  compare(false);
+  $('compare').hidden=!earlier||edition===0||isCard;
+  if(earlier){
+    $('prior').src=earlier;
+    $('prior').alt=entry.title+' · '+labels[0];
+    $('compare').textContent='按住看'+labels[0];
+  }
+  const number=state.cue?state.cue.shot+1:state.key.endsWith('second')?2:1;
+  const interactive=entry.src+'?lang=zh-Hans'+(state.id?'&season='+encodeURIComponent(state.id):'')+
+    (number>1?'&shot='+number:'');
+  $('launch').href=interactive;
+  $('watch').hidden=!entry.program;
+  $('watch').href=entry.src+'?lang=zh-Hans&film=1';
+  $('preview').href=isCard?source:interactive;
+  $('preview').classList.toggle('card',isCard);
+  $('preview').classList.toggle('portrait',isCard?pose>entry.states.length:state.key.startsWith('phone'));
+  $('preview').title=isCard?'查看明信片原图':'进入互动场景';
+  $('frame').alt=entry.title+' · '+labels[edition];
+  $('frame').src=source;
+  $('look').href=source;
+  $('look').textContent=isCard?'保存 PNG ↓':'查看原图 ↗';
+  if(isCard)$('look').download=entry.title+'.png';else $('look').removeAttribute('download');
+  $('place').textContent=entry.region||(entry.nature?'景观':'街区');
+  $('name').textContent=entry.title;
+  $('name').classList.toggle('long',[...entry.title].length>8);
+  const position=count(index+1);
+  $('ordinal').textContent=(entry.number&&entry.number!==position?'Nº '+entry.number+'  ·  ':'')+
+    position+' / '+count(entries.length);
+  $('description').textContent=entry.description;
+  $('facts').replaceChildren();
+  const details=[entry.nature?'景观':'街区',entry.size+' 米见方',entry.count+' 个镜头'];
+  if(entry.rooms)details.push(entry.rooms+' 处室内');
+  for(const detail of details){const s=document.createElement('span');s.textContent=detail;$('facts').appendChild(s);}
+  $('hint').textContent=edition===final?'拖动接管镜头，点相机保存明信片。':'这里展示历史画面，互动入口始终打开最新版。';
+  const notes=edition===final?entry.notes:edition===0?entry.before:[];
+  $('notes').hidden=!notes.length;
+  $('notes').textContent=notes.join('。')+'。';
+  choices('versions',labels,edition,i=>{edition=i;render();});
+  choices('sky',stills.map(s=>s[0]),pose,i=>{look=i;render();});
+  [...$('sky').children].forEach((btn,i)=>{
+    const state=entry.states[i];
+    btn.hidden=!!state?.cue||!!(history&&!history[state?.key]);
+  });
+  $('sky').hidden=history?Object.keys(history).length<2:stills.length<2;
+  $('sky').parentElement.hidden=!final&&stills.length<2;
+  filmstrip(entry);
+  $('shelf').querySelector('[aria-current=true]')?.removeAttribute('aria-current');
+  $('shelf').children[index].setAttribute('aria-current','true');
+}
+function choose(i,scroll=false){
+  index=i;
+  if(look>=entries[i].states.length)look=0;
+  render();
+  if(scroll){window.scrollTo(0,0);$('launch').focus({preventScroll:true});}
+}
+function filter(){
+  choices('filters',views,group,i=>{
+    group=i;
+    filter();
+    if($('shelf').children[index].hidden)cycle(1);
+  });
+  let shown=0;
+  const q=$('needle').value.trim().toLowerCase();
+  entries.forEach((item,i)=>{
+    const match=matches[group](item)&&[...item.names,item.region,item.number,item.id].join(' ').toLowerCase().includes(q);
+    $('shelf').children[i].hidden=!match;
+    if(match)shown++;
+  });
+  $('count').textContent=count(shown);
+  $('empty').hidden=shown>0;
+}
+function cycle(direction){
+  for(let k=1;k<=entries.length;k++){
+    const i=(index+direction*k+entries.length)%entries.length;
+    if(!$('shelf').children[i].hidden){choose(i);return;}
+  }
+}
+entries.forEach((entry,i)=>{
+  const button=$('tile').content.firstElementChild.cloneNode(true);
+  button.querySelector('img').src=entry.thumb;
+  button.querySelector('strong').textContent=entry.title;
+  button.classList.toggle('review',!!entry.notes.length);
+  button.querySelector('small').textContent=entry.notes.length?'复看 · '+entry.notes[0]:entry.region;
+  button.querySelector('i').textContent=entry.number||count(i+1);
+  button.onclick=()=>choose(i,true);
+  $('shelf').appendChild(button);
+});
+$('total').textContent=count(entries.length);
+$('needle').addEventListener('input',filter);
+$('prev').onclick=()=>cycle(-1);
+$('next').onclick=()=>cycle(1);
+filter();
+render();
+</script>
+</body>
+</html>

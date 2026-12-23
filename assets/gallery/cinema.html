@@ -1,0 +1,47 @@
+<section id="cinema" hidden>
+  <header class="film-top">
+    <div class="film-wordmark">
+      <svg viewBox="0 0 44 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7">
+        <path d="m3 22 10-5 7-13 8 10 6 1 7 7-19 10zM3 27l19 10 19-10M13 17l9 4 6-7m-8-10 2 17 12-6m-12 6v11"/>
+      </svg>VibeWorld
+    </div>
+    <span id="filmCoords" aria-hidden="true"></span>
+    <div class="film-tools">
+      <button id="filmLang" type="button"></button>
+      <button id="filmPhoto" type="button" disabled><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      <button id="filmClean" type="button"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+      <button id="filmAtlas" type="button"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span></span></button>
+    </div>
+  </header>
+  <div class="film-bottom">
+    <div class="film-caption">
+      <div class="film-copy">
+        <div id="filmRegion"></div>
+        <h2 id="filmName"></h2>
+        <p id="filmStory"></p>
+      </div>
+      <div class="film-scenes">
+        <button type="button" id="filmPrev"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button>
+        <button type="button" id="filmNext"><svg viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></svg></button>
+        <span id="filmNumber"></span><span class="film-rule"></span><span id="filmSubject" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="film-actions">
+      <button type="button" id="filmTour"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5Z"/><path d="M10 9l5 3-5 3Z"/></svg><span></span></button>
+      <div id="filmWeather" role="group"></div>
+      <button type="button" id="filmTime"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></svg></button>
+    </div>
+  </div>
+  <div id="filmProgress" aria-hidden="true" hidden><i></i></div>
+  <button type="button" id="filmRestore" hidden><svg viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <dialog id="photoDialog" aria-labelledby="photoTitle">
+    <div class="photo-top">
+      <h3 id="photoTitle"></h3>
+      <button id="photoClose" type="button" autofocus><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <canvas id="photoCard"></canvas>
+    <a id="photoDownload" download></a>
+    <small id="photoError" hidden></small>
+  </dialog>
+</section>
+<button type="button" id="filmOpen" hidden><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><path d="m10 9 5 3-5 3Z"/></svg><span></span></button>

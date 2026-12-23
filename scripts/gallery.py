@@ -4,6 +4,7 @@ from html import escape
 import json
 import math
 import os
+import re
 from stat import S_IMODE
 from pathlib import Path
 from string import Template
@@ -11,6 +12,29 @@ from uuid import uuid4
 from urllib.parse import urlsplit
 
 ASSETS = Path(__file__).resolve().parents[1] / 'assets' / 'gallery'
+
+
+def install_viewer(page, *, site=False):
+    """Give existing and newly built players the same self-contained controls.
+
+    Upgrade only our own block. Keep the original renderer, tours, navigation
+    and translated scene data byte-for-byte, including on repeated imports.
+    """
+    if 'id="stage"' not in page or 'id="views"' not in page:
+        return page
+    marker = '<!-- vw-viewer -->'
+    end = '<!-- /vw-viewer -->'
+    if marker in page:
+        if page.count(marker) != 1 or page.count(end) != 1:
+            raise ValueError('Invalid viewer block')
+        page = re.sub(re.escape(marker) + '.*?' + re.escape(end) + '\n?', '', page, flags=re.S)
+    if page.count('</head>') != 1:
+        raise ValueError('Expected one gallery head')
+    mode = ' data-site' if site else ''
+    style = (ASSETS / 'viewer.css').read_text(encoding='utf-8')
+    script = (ASSETS / 'viewer.js').read_text(encoding='utf-8')
+    block = f'{marker}\n<style>{style}</style>\n<script{mode}>{script}</script>\n{end}\n'
+    return page.replace('</head>', block + '</head>')
 
 
 def json_block(name, data):
@@ -151,32 +175,78 @@ def render_gallery(scene, city, model_blocks, interiors, config_path, nav=''):
     initial_season = gallery.get('season', city.get('defaultSeason'))
     if initial_season in {state['id'] for state in city.get('seasons', [])}:
         projection['season'] = initial_season
-    rooms = []
-    if interiors:
-        from gallery_rooms import choose_rooms
-        rooms = choose_rooms(interiors)
+    return assemble_gallery(scene, city, model_blocks, editions, projection, None, gallery, nav, interiors)
+
+
+def assemble_gallery(scene, city, model_blocks, editions, projection, rooms, gallery, nav='', layouts=()):
+    """Final packaging shared by new builds and offline editions of archived scenes."""
+    from director import compile_director
+    elevation = city.get('groundElevation') or {}
+    if not elevation and scene.get('terrain'):
+        elevation = {'source': scene['terrain']['source']}
+    designs = {}
+    if layouts:
+        from room_design import compile_designs
+        from room_space import visit_layout
+        designs = compile_designs(scene, city, layouts, rooms or ())
+        layouts = [visit_layout(room, designs.get(room['id'])) for room in layouts]
+        schedules = {r['id']: r['design'] for r in layouts if 'design' in r}
+    archived = rooms is not None
+    if not archived:
+        rooms = []
+        if layouts:
+            from gallery_rooms import choose_rooms
+            rooms = choose_rooms(layouts, schedules)
     blocks = [*model_blocks, json_block('editions', editions), json_block('projectionData', projection),
               json_block('roomGalleryData', rooms)]
-    runtime = '\n'.join((ASSETS / name).read_text(encoding='utf-8') for name in ('edition.js', 'photographs.js', 'page.js'))
+    if designs:
+        from gallery_rooms import tour_views
+        blocks.append(json_block('roomDesignData', designs))
+        if archived:
+            blocks.append(json_block('roomTourData', tour_views(layouts, schedules, rooms)))
+        fittings = '\n'.join((ASSETS.parent / 'kit' / name).read_text(encoding='utf-8')
+                             for name in ('roomLighting.js', 'roomIslands.js', 'roomVariations.js', 'roomFittings.js'))
+        blocks.append('<script type="text/plain" id="roomFittings">' + fittings + '</script>\n')
+    styles = (ASSETS / 'gallery.css').read_text(encoding='utf-8')
+    scripts = ['edition.js', 'photographs.js']
+    if layouts:
+        scripts.append('roomGuide.js')
+        blocks.append(json_block('roomLabels', json.loads((ASSETS / 'roomLabels.json').read_text(encoding='utf-8'))))
+    scripts.append('page.js')
+    if city.get('taiO'):
+        styles += '\n' + (ASSETS / 'tai-o.css').read_text(encoding='utf-8')
+        blocks.append((ASSETS / 'tai-o.html').read_text(encoding='utf-8'))
+        scripts.extend(['harbour-audio.js', 'tai-o.js'])
+    elif not city.get('overviewOnly') and gallery.get('director') is not False:
+        plan = compile_director(scene, city, projection['opening'], gallery.get('director'))
+        source = elevation.get('source') or {}
+        if source.get('name'):
+            plan['elevation'] = source['name']
+        blocks.append(json_block('directorData', plan))
+        blocks.append((ASSETS / 'cinema.html').read_text(encoding='utf-8'))
+        styles += '\n' + (ASSETS / 'cinema.css').read_text(encoding='utf-8')
+        scripts.extend(['lens.js', 'postcard.js', 'sequence.js', 'cinema.js'])
+    runtime = '\n'.join((ASSETS / name).read_text(encoding='utf-8') for name in scripts)
     blocks.append('<script>\n' + runtime + '\n</script>\n')
     meta = scene['meta']
     license_bytes = (ASSETS.parents[1] / 'LICENSE').read_bytes()
     brand_mark = base64.b64encode((ASSETS / 'vibeworld-mark.png').read_bytes()).decode('ascii')
     strings = {key: escape(value, quote=True) for key, value in editions['en'].items() if isinstance(value, str)}
     tabs = []
-    for item in nav.split(',') if nav else []:
-        name, url = item.split('=', 1)
+    links = (item.split('=', 1) for item in nav.split(',') if item) if isinstance(nav, str) else nav
+    for name, url in links:
         if not urlsplit(url).scheme and not url.startswith('//'):
             current = ' aria-current="page"' if name == city['name'] else ''
             tabs.append(f'<a href="{escape(url, quote=True)}"{current}>{escape(name)}</a>')
-    return Template((ASSETS / 'gallery.html').read_text(encoding='utf-8')).substitute(
-        strings, css=(ASSETS / 'gallery.css').read_text(encoding='utf-8'), model=''.join(blocks),
+    page = Template((ASSETS / 'gallery.html').read_text(encoding='utf-8')).substitute(
+        strings, css=styles, model=''.join(blocks),
         brand_mark='data:image/png;base64,' + brand_mark,
         place='sage' if gallery.get('palette') == 'sage' else 'paper',
         nav='<nav class="place-links">' + ' · '.join(tabs) + '</nav>' if tabs else '',
         extent=f"{meta['lat']:.5f}°, {meta['lon']:.5f}° · {meta['size']:g} × {meta['size']:g}",
         elevation_url=escape(source_url(elevation.get('source', {}).get('url')), quote=True),
         license_url='data:text/plain;charset=utf-8;base64,' + base64.b64encode(license_bytes).decode('ascii'))
+    return install_viewer(page)
 
 
 def write_gallery(output, html):

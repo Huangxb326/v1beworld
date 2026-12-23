@@ -2,7 +2,7 @@
    Compile those shapes directly to Canvas paths. The DOM contains one scene canvas at every zoom. */
 let frontageCutaway=false,entranceView=false,captureBuildingOutlines=false,renderingTerrain=false;
 let frameCanvas, paintTime=0, paintScale = 1, lastCameraKey = '', repeats = 0;
-let overviewFailure;
+let overviewFailure,filmFrame=false,focusDepth=0;
 const stamps = new Map();
 function makeSurface(w,h){return typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w,h) : Object.assign(document.createElement('canvas'),{width:w,height:h});}
 function stamp(key, build, fp, z0, z1, meshId, buildingIds){
@@ -120,7 +120,7 @@ function paintOps(ctx,ops){
   }
 }
 function renderFrame(m){
-  FIG_W=m.width;FIG_H=m.height;paintTime=m.time;
+  FIG_W=m.width;FIG_H=m.height;paintTime=m.time;filmFrame=!!m.cinema;
   const book=m.finish==='book',changed=book!==pictureBook;
   pictureBook=book;
   if(SEASON_ID!==m.season)setSeason(m.season);
@@ -140,7 +140,9 @@ function renderFrame(m){
   const cm=follow||m.camera;
   entranceView=!!m.entrance;
   frontageCutaway=!!m.frontage && cm.zoom>4.5 && Math.sin(cm.yaw*Math.PI/180)>.55;
-  setCam(cm.yaw,cm.pitch); RC=[0,0];RCZ=0;OX=OY=0;
+  setCam(cm.yaw,cm.pitch);
+  focusDepth=cm.x*CAM_V[0]+cm.y*CAM_V[1]+cm.z*CAM_V[2];
+  RC=[0,0];RCZ=0;OX=OY=0;
   const pixelsPerUnit=Math.min(FIG_W/302,FIG_H/202)*cm.zoom;
   const vbW=FIG_W/pixelsPerUnit,vbH=FIG_H/pixelsPerUnit;
   const center=P(cm.x,cm.y,cm.z);
@@ -151,6 +153,9 @@ function renderFrame(m){
   captureBuildingOutlines=Boolean(m.pickBuildings);
   const key=[width,height,cm.yaw,cm.pitch,cm.x,cm.y,cm.z,cm.zoom,WOBBLE,m.season,m.finish,frontageCutaway,entranceView,captureBuildingOutlines,m.realistic].join(',');
   if(key!==lastCameraKey){stamps.clear();repeats=0;lastCameraKey=key}else repeats++;
+  // The landscape pass already integrates air with depth. A second
+  // opaque veil in front of a close-up hides its silhouette.
+  const haze=filmFrame&&typeof SEASON.haze==='number'?Math.min(1,Math.max(0,SEASON.haze)):1;
   let bitmap,realisticError;
   if((m.realistic||SCENE.terrain)&&!overviewFailure&&typeof renderRealisticOverview==='function'){
     try{
@@ -175,6 +180,7 @@ function renderFrame(m){
     paintOps(g,ops);
     if(SEASON.haze){
       g.save();g.globalCompositeOperation='source-atop';g.fillStyle='rgba(224,207,176,.38)';
+      if(filmFrame){g.globalAlpha=haze;g.fillStyle='rgba(191,211,231,.50)'}
       g.fillRect(0,0,vbW,vbH);g.restore();
     }
     bitmap=frameCanvas.transferToImageBitmap?frameCanvas.transferToImageBitmap():frameCanvas;
@@ -185,6 +191,7 @@ function renderFrame(m){
     g.setTransform(paintScale,0,0,paintScale,0,0);
     if(SEASON.haze){
       g.save();g.globalCompositeOperation='source-atop';g.fillStyle='rgba(213,218,218,.23)';
+      if(filmFrame)g.globalAlpha=haze;
       g.fillRect(0,0,vbW,vbH);g.restore();
     }
     const wx=SEASON.wx||(SEASON.wet?'rain':SEASON.snow?'snow':null);

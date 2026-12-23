@@ -17,6 +17,16 @@ class PlotFrame:
         self.cos, self.sin = math.cos(angle), math.sin(angle)
         self.kx = 111320 * math.cos(math.radians(self.lat))
         self.ky = 110574
+        # Keep the original point of interest out of the four-key DEM frame.
+        # The final square may have slid to accommodate whole buildings.
+        self.subject = None
+        request = data.get('asked')
+        if isinstance(request, dict):
+            coords = (request.get('lat'), request.get('lon'))
+            if all(type(x) in (float, int) and math.isfinite(x) for x in coords):
+                x, y = self.to_xy(*coords)
+                if max(abs(x), abs(y)) <= self.size / 2:
+                    self.subject = [round(x, 4), round(y, 4)]
 
     def to_xy(self, lat, lon):
         return self.rotate((lon - self.lon) * self.kx, (lat - self.lat) * self.ky)

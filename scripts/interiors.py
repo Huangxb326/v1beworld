@@ -2,6 +2,7 @@
 import math
 import re
 from collections import Counter, defaultdict
+from hashlib import blake2s
 
 from shapely import constrained_delaunay_triangles, make_valid, set_precision
 from shapely.affinity import affine_transform
@@ -109,7 +110,44 @@ def select_use(building, area, pois, tall):
     return ('office' if tall else 'house'), 'Illustrative use inferred from the building type and streetscape', True
 
 
+# Keep the broad function useful even when only the original raw use survives.
+PROGRAMMES = {
+    'residence': 'home house apartment apartments residential detached terrace yes',
+    'lodging': 'hotel hostel motel guest_house guesthouse inn',
+    'exhibition': 'museum art gallery artwork arts_centre exhibition cultural_centre',
+    'reading': 'library books school university educational_institution',
+    'textiles': 'clothes shoes fabric leather boutique bag carpet sewing fashion_accessories',
+    'pantry': 'bakery deli pastry beverages cheese supermarket greengrocer confectionery convenience wine food',
+    'botanical': 'florist garden_centre',
+    'dining': 'restaurant cafe bar pub ice_cream fast_food',
+    'work': 'office company commercial',
+    'reception': 'bank public townhall post_office government information ticket police travel_agency',
+    'care': 'hospital dentist clinic pharmacy veterinary optician',
+    'quiet': 'place_of_worship church shrine temple',
+    'utilities': 'toilets public_bath parking storage_rental luggage_locker',
+    'craft': 'jeweller jewelry crafts craft handicraft pottery antiques watches gift souvenir houseware',
+}
+PROGRAMME = {name: group for group, names in PROGRAMMES.items() for name in names.split()}
+
+
+def programme(layout):
+    use = re.split('[;,&]', layout.get('use') or '')[0].strip().lower().replace(' ', '_')
+    return PROGRAMME.get(use, {'home': 'residence', 'office': 'work', 'shop': 'retail',
+                               'cafe': 'dining', 'hall': 'public'}.get(layout.get('purpose'), 'public'))
+
+
 def role(use):
+    activity = programme({'use': use})
+    return {
+        'work': 'office', 'dining': 'cafe', 'residence': 'home', 'reading': 'reading',
+        'lodging': 'lodging', 'exhibition': 'exhibition', 'reception': 'reception',
+        'care': 'reception', 'quiet': 'hall', 'utilities': 'utility',
+        'botanical': 'shop', 'textiles': 'shop', 'craft': 'shop', 'pantry': 'shop',
+    }.get(activity, 'shop' if use in ('retail', 'shop', 'general', 'mall', 'variety_store',
+                                      'marketplace', 'supermarket', 'wholesale') else 'hall')
+
+
+def legacy_role(use):
     if use in ('office', 'commercial'):
         return 'office'
     if use in ('restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'ice_cream'):
@@ -423,6 +461,11 @@ def plan_rooms(floor, entry, window_goals, purpose, requested):
         'shop': ('sales', 'display', 'stock'),
         'home': ('living', 'dining', 'living'),
         'hall': ('hall', 'lounge', 'hall'),
+        'reading': ('library', 'study', 'lounge'),
+        'exhibition': ('exhibit', 'exhibit', 'lounge'),
+        'reception': ('lobby', 'work', 'meeting'),
+        'lodging': ('lobby', 'lounge', 'study'),
+        'utility': ('utility', 'utility', 'stock'),
     }[purpose]
     if len(rooms) == 1:
         defaults = ({'cafe':'dining', 'shop':'sales'}.get(purpose, defaults[0]),)
@@ -438,7 +481,18 @@ FURNITURE = {
 }
 
 
-def furnish_rooms(floor, rooms, walls, entry, targets, reserved, requests):
+def furniture_access(free, room, x, y, width, depth):
+    options = [Point(x-width/2-.48, y), Point(x+width/2+.48, y),
+               Point(x, y-depth/2-.48), Point(x, y+depth/2+.48)]
+    return next((point for point in options if free.covers(point) and room.covers(point)), None)
+
+
+def furnish_rooms(floor, rooms, walls, entry, targets, reserved, requests, purpose=None, layout_key=None):
+    from interior_edits import furniture_id
+
+    style = None
+    if layout_key is not None and not requests:
+        style = int.from_bytes(blake2s(str(layout_key).encode(), digest_size=4).digest(), 'little')
     props = []
     # Access cores remain available before any large pieces are tried.
     keep_clear = unary_union([p.buffer(.58) for p in [entry, *reserved]])
@@ -446,7 +500,28 @@ def furnish_rooms(floor, rooms, walls, entry, targets, reserved, requests):
         xlo, ylo, xhi, yhi = room.bounds
         width, depth = xhi - xlo, yhi - ylo
         area = room.area
-        if use in ('work', 'office'):
+        if use == 'dining' and purpose == 'home':
+            defaults = [('bistro' if area > 17 else 'smallTable', 1), ('cabinet', 1),
+                        ('shelf', int(area > 27)), ('plant', 1)]
+        elif use == 'living' and purpose == 'home':
+            defaults = [('lounge' if area > 25 else 'sofa' if area > 12 else 'bench', 1),
+                        ('cabinet', 1), ('desk', int(area > 32)), ('shelf', int(area > 42)), ('plant', 1)]
+        elif use == 'exhibit':
+            defaults = [('shelf', max(1, min(7, int(area/24)))), ('bench', int(area > 32)),
+                        ('smallTable', min(2, int(area/65)))]
+        elif use == 'library':
+            defaults = [('shelf', min(8, max(1, int(area/14)))), ('desk', min(4, max(1, int(area/28))))]
+        elif use == 'study':
+            defaults = [('desk', min(5, max(1, int(area/24)))), ('shelf', 2), ('plant', 1)]
+        elif use == 'lobby':
+            defaults = [('counter', 1), ('sofa' if area > 30 else 'bench', 1), ('plant', 1)]
+        elif use == 'utility':
+            defaults = [('cabinet', 2), ('bench', 1)]
+        elif use == 'display' and purpose == 'shop':
+            defaults = [('shelf', min(6, max(1, int(area/20)))), ('smallTable', 1), ('bench', int(area > 30))]
+        elif use == 'stock' and purpose == 'shop':
+            defaults = [('shelf', min(10, max(1, int(area/12)))), ('cabinet', 1)]
+        elif use in ('work', 'office'):
             defaults = [('workstation' if area > 85 else 'desk', min(13, max(1, int(area / 27)))),
                         ('cabinet', min(2, max(1, int(area / 105)))), ('plant', 2 if area > 45 else 1)]
         elif use == 'meeting':
@@ -484,6 +559,35 @@ def furnish_rooms(floor, rooms, walls, entry, targets, reserved, requests):
                 else:
                     positions = grid + ends
                 slots.extend((x, y, w, d, turn) for x, y in positions)
+            if not requested and purpose and slots:
+                # A domestic focal group faces the open floor. Shelving runs along
+                # the wall. Leave aisles on the direct approach to an opening.
+                if style is not None:
+                    # Pick a side bay, a crossing or a window end. The key only
+                    # ranks candidates. The same geometric/access tests follow.
+                    bias = ((style >> (index % 6)*4) + index) % 9
+                    ax = (.23, .5, .77)[bias % 3]
+                    ay = (.26, .5, .74)[bias // 3]
+                    if wall_item:
+                        ax, ay = 1-ax, 1-ay
+                    focal_x, focal_y = xlo+width*ax, ylo+depth*ay
+                    across = (style >> (index+7)) & 1
+
+                    def score(slot):
+                        x, y, w, d, turned = slot
+                        gap = min(x-xlo, xhi-x)-w/2 if turned else min(y-ylo, yhi-y)-d/2
+                        offset = math.hypot((x-focal_x)/width, (y-focal_y)/depth)
+                        return offset + .14*(turned != across) + (.65*max(0, gap-.25) if wall_item else 0)
+
+                    slots.sort(key=score)
+                elif (purpose == 'home' and kind in ('lounge', 'bistro')) or use == 'exhibit':
+                    centre = room.representative_point()
+                    slots.sort(key=lambda p: math.hypot(p[0]-centre.x, p[1]-centre.y))
+                elif kind in ('shelf', 'cabinet', 'sofa'):
+                    def wall_gap(slot):
+                        x, y, w, d, turn = slot
+                        return min(x-xlo, xhi-x)-w/2 if turn else min(y-ylo, yhi-y)-d/2
+                    slots.sort(key=wall_gap)
             added = 0
             for x, y, w, d, turn in slots:
                 if added >= count:
@@ -499,15 +603,82 @@ def furnish_rooms(floor, rooms, walls, entry, targets, reserved, requests):
                 if free is None:
                     continue
                 if kind not in ('plant', 'cabinet', 'shelf'):
-                    options = [Point(x-w/2-.48, y), Point(x+w/2+.48, y),
-                               Point(x, y-d/2-.48), Point(x, y+d/2+.48)]
-                    access = next((p for p in options if free.covers(p) and room.covers(p)), None)
+                    access = furniture_access(free, room, x, y, w, d)
                     if access is None:
                         continue
                     targets.append(access)
-                props.append(dict(kind=kind, footprint=footprint, height=height, turn=turn))
+                props.append(dict(id=furniture_id(kind, x, y, w, d), kind=kind, footprint=footprint,
+                                  height=height, turn=turn, room=index, access=access))
                 added += 1
     return props
+
+
+def furniture_position(footprint, to_scene):
+    center = affine_transform(footprint.centroid, to_scene)
+    return tuple(round(coordinate, 6) for coordinate in center.coords[0])
+
+
+def translate_furniture(rooms, walls, entry, reserved, props, edits, building_id, to_room):
+    from interior_edits import InteriorEditError
+
+    furniture = {prop['id']: prop for prop in props}
+    if len(furniture) != len(props):
+        raise InteriorEditError(f'{building_id} has ambiguous source furniture IDs')
+    keep_clear = unary_union([point.buffer(.58) for point in [entry, *reserved]])
+    # A scene displacement uses only the linear part of the scene-to-room transform.
+    ux, uy, ix, iy = to_room[:4]
+    for object_id, edit in edits.items():
+        target = f'{building_id}/{object_id}'
+        if object_id not in furniture:
+            raise InteriorEditError(f'unknown furniture {target}')
+        prop = furniture[object_id]
+        source = prop['source_position_m']
+        if any(abs(a - b) > 1e-6 for a, b in zip(source, edit.expected_position_m)):
+            raise InteriorEditError(f'source position mismatch for {target}. Current source is {source}')
+
+        dx, dy = edit.translation_m
+        local_dx, local_dy = ux * dx + uy * dy, ix * dx + iy * dy
+        xlo, ylo, xhi, yhi = prop['footprint'].bounds
+        moved_bounds = (xlo + local_dx, ylo + local_dy, xhi + local_dx, yhi + local_dy)
+        room = rooms[prop['room']][1]
+        left, bottom, right, top = room.bounds
+        if not (left <= moved_bounds[0] <= moved_bounds[2] <= right
+                and bottom <= moved_bounds[1] <= moved_bounds[3] <= top):
+            raise InteriorEditError(f'{target} would leave its room')
+        footprint = box(*moved_bounds)
+        if not room.covers(footprint.buffer(.09)):
+            raise InteriorEditError(f'{target} would leave its room or its required boundary clearance')
+        if footprint.intersects(keep_clear):
+            raise InteriorEditError(f'{target} would block an entry or interior doorway')
+        furniture[object_id] = {**prop, 'footprint': footprint}
+
+    for object_id in edits:
+        clearance = furniture[object_id]['footprint'].buffer(.22)
+        if any(wall.intersects(clearance) for wall in walls):
+            raise InteriorEditError(f'{building_id}/{object_id} would collide with a wall')
+        for other_id, other in furniture.items():
+            if other_id != object_id and other['footprint'].intersects(clearance):
+                raise InteriorEditError(f'{building_id}/{object_id} would collide with furniture {other_id}')
+    return list(furniture.values())
+
+
+def edited_furniture_targets(walkable, rooms, props, edits, building_id):
+    from interior_edits import InteriorEditError
+
+    targets = []
+    for prop in props:
+        access = prop['access']
+        if access is None:
+            continue
+        if prop['id'] in edits or not walkable.covers(access):
+            xlo, ylo, xhi, yhi = prop['footprint'].bounds
+            access = furniture_access(walkable, rooms[prop['room']][1],
+                                      (xlo+xhi)/2, (ylo+yhi)/2, xhi-xlo, yhi-ylo)
+        if access is None:
+            raise InteriorEditError(f'{building_id}/{prop["id"]} would have no reachable access point')
+        prop['access'] = access
+        targets.append(access)
+    return targets
 
 
 def street_view(scene, windows, floor, transform, z, walkable, building_id):
@@ -563,7 +734,7 @@ def street_view(scene, windows, floor, transform, z, walkable, building_id):
     return max(choices, default=None, key=lambda item: item[0])
 
 
-def layout_for(scene, city, building, shape, other, walkable, water, parts=(), above_ground=(), stage='complete', terrain=None, entrance_blockers=None):
+def layout_for(scene, city, building, shape, other, walkable, water, parts=(), above_ground=(), stage='complete', terrain=None, entrance_blockers=None, edits=None):
     level = scene['meta'].get('level', 3.2)
     style = style_for(city, building, shape.area, level)
     floor_z, storey, tall, inferred_level = building_floor(building, style, level)
@@ -697,10 +868,34 @@ def layout_for(scene, city, building, shape, other, walkable, water, parts=(), a
             room_goals.append(max(inside, key=lambda component: component.area).representative_point())
     targets = [*base_targets, *room_goals]
     reserved = [*window_goals, *portals]
+    fixed_targets = targets[:]
     props = []
     if stage != 'shell':
-        props = furnish_rooms(floor, rooms, walls, entry, targets, reserved, design.get('furniture', {}))
+        requests = design.get('furniture', {})
+        layout_key = None if requests or design.get('zones') else building['id']
+        props = furnish_rooms(floor, rooms, walls, entry, targets, reserved, requests, purpose, layout_key)
+        if edits and layout_key is not None and not set(edits).issubset(p['id'] for p in props):
+            # Edits exported before bay selection address the former base plan.
+            targets = fixed_targets[:]
+            props = furnish_rooms(floor, rooms, walls, entry, targets, reserved, requests, purpose)
+        if edits and not set(edits).issubset(p['id'] for p in props):
+            # A v1 overlay can still address a piece from the original placement
+            # scheme. All existing source/clearance validations still apply.
+            _, _, legacy = plan_rooms(floor, entry, window_goals, legacy_role(use), design.get('zones'))
+            targets = fixed_targets[:]
+            rooms = legacy
+            props = furnish_rooms(floor, rooms, walls, entry, targets, reserved, requests)
+        for prop in props:
+            prop['source_position_m'] = furniture_position(prop['footprint'], inverse)
+    if edits:
+        from interior_edits import InteriorEditError
+        props = translate_furniture(rooms, walls, entry, reserved, props, edits, building['id'], transform)
+        targets = fixed_targets
     free = clear_floor(floor, [*walls, *(p['footprint'] for p in props)], targets)
+    if edits:
+        if free is None:
+            raise InteriorEditError(f'{building["id"]} would lose access to a doorway or window')
+        targets.extend(edited_furniture_targets(free, rooms, props, edits, building['id']))
     if free is None or free.area < 1.1:
         return None, 'no connected walkable floor'
 
@@ -726,8 +921,12 @@ def layout_for(scene, city, building, shape, other, walkable, water, parts=(), a
         corners = [(lo_x, lo_y), (hi_x, lo_y), (hi_x, hi_y), (lo_x, hi_y)]
         if prop['turn']:
             corners = corners[1:] + corners[:1]
-        world_props.append(dict(kind=prop['kind'], ring=[world_point(Point(p)) for p in corners],
-                                height=prop['height']))
+        item = dict(id=prop['id'], kind=prop['kind'], ring=[world_point(Point(p)) for p in corners],
+                    height=prop['height'], source_position_m=prop['source_position_m'],
+                    position_m=furniture_position(prop['footprint'], inverse))
+        if prop['access'] is not None:
+            item['access_point_m'] = world_point(prop['access'])
+        world_props.append(item)
     entry_directions = [(math.sin(math.radians(a)), math.cos(math.radians(a)))
                         for a in (0, 18, -18, 36, -36, 54, -54, 70, -70, 82, -82)]
     def entry_clearance(d):
@@ -779,7 +978,9 @@ def layout_for(scene, city, building, shape, other, walkable, water, parts=(), a
     label = design.get('label') or building.get('n') or next((p['name'] for p in scene.get('pois', [])
                                       if shape.covers(Point(p['x'], p['y'])) and p['kind'] == use), None) or {
                                           'home': 'House', 'shop': 'Shop', 'cafe': 'Dining room',
-                                          'office': 'Office', 'hall': 'Hall'}[purpose]
+                                          'office': 'Office', 'hall': 'Hall', 'reading': 'Reading room',
+                                          'lodging': 'Lodging', 'exhibition': 'Exhibition',
+                                          'reception': 'Reception', 'utility': 'Utility room'}[purpose]
     body = style.get('wall', ['#e7d8c0'])
     if isinstance(body, list):
         body = body[0]
@@ -805,7 +1006,7 @@ def layout_for(scene, city, building, shape, other, walkable, water, parts=(), a
     return layout, None
 
 
-def generate(scene, city, selected=(), limit=None, custom_landmarks=False, stage='complete'):
+def generate(scene, city, selected=(), limit=None, custom_landmarks=False, stage='complete', edits_by_building=None):
     terrain = None
     if scene.get('terrain'):
         from city_terrain import TerrainHeight
@@ -856,7 +1057,8 @@ def generate(scene, city, selected=(), limit=None, custom_landmarks=False, stage
         blockers = (unary_union([p for key, p in shapes.items() if key not in own and p.is_valid and poly.distance(p) <= 10])
                     if terrain else None)
         layout, failure = layout_for(scene, city, b, poly, neighbours, walkable, water, groups.get(b['id'], []),
-                                     upper_neighbours, stage, terrain, blockers)
+                                     upper_neighbours, stage, terrain, blockers,
+                                     edits=(edits_by_building or {}).get(b['id']))
         if not layout:
             reasons[failure] += 1
             continue

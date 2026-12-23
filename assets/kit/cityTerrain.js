@@ -184,6 +184,7 @@ function drawTerrainCrossings(batch){
       drawTerrainStairs(batch,sections,deck.handrail);
       continue;
     }
+    let plankIndex=0;
     for(let i=1;i<sections.length;i++){
       let [a,b]=sections[i-1],[c,d]=sections[i];
       if(stones){
@@ -191,14 +192,32 @@ function drawTerrainCrossings(batch){
         [b,d]=[interpolate(b,d,.10),interpolate(b,d,.90)];
       }
       const top=stones?(i%2?'#a99f87':'#908774'):wood?(i%2?'#9e744c':'#ad855b'):'#aba093';
-      const sides=wood?'#71523d':'#6b6558',depth=stones?.31:.17;
-      batch.face([a,b,d,c],top);
+      const sides=wood||deck.taiOWood?'#71523d':'#6b6558',depth=stones?.31:.17;
+      if(deck.taiOWood){
+        // Planks subdivide the graded top, leaving both the deck surface and
+        // its elevations unchanged. Handrails belong to the bridge landmark.
+        const rows=Math.max(1,Math.round(Math.hypot(c[0]-a[0],c[1]-a[1])/.20));
+        // Untiled local coordinates keep each board's grain aligned across
+        // the bend. The -1 marker is reserved for the wooden deck top.
+        const strip=(lo,hi,colour)=>{
+          const u=width/2,v=plankIndex;
+          batch.face([interpolate(a,c,lo/rows),interpolate(b,d,lo/rows),
+            interpolate(b,d,hi/rows),interpolate(a,c,hi/rows)],colour,
+            [[-u,v+lo],[u,v+lo],[u,v+hi],[-u,v+hi]],-1);
+        };
+        const plank=['#b88151','#a66c48','#bc8a60','#b07950','#a66e4a'];
+        for(let j=0;j<rows;j++){
+          strip(j,j+.951,plank[(i+j*3)%plank.length]);
+          strip(j+.951,j+1,'#51382a');
+        }
+        plankIndex+=rows;
+      }else batch.face([a,b,d,c],top);
       batch.face([a,c,down(c,depth),down(a,depth)],sides);
       batch.face([b,d,down(d,depth),down(b,depth)],sides);
       if(stones){
         batch.face([a,b,down(b,depth),down(a,depth)],sides);
         batch.face([c,d,down(d,depth),down(c,depth)],sides);
-      }else if(wood){
+      }else if(wood&&!deck.taiOWood){
         for(const [u,v,inside] of [[a,c,b],[b,d,a]]){
           batch.face([down(u,-.90),down(v,-.90),down(v,-.83),down(u,-.83)],sides);
           const k=.07/width;
@@ -247,6 +266,6 @@ function drawAtTerrainHeight(batches,draw,offset,roof){
   if(roof)lift(roof.vertices,roofStart);
 }
 
-function drapeTerrainVertices(vertices,terrain){
-  for(let i=0;i<vertices.length;i+=9)vertices[i+2]+=terrain.walkHeight(vertices[i],vertices[i+1]);
+function drapeTerrainVertices(vertices,terrain,end=vertices.length){
+  for(let i=0;i<end;i+=9)vertices[i+2]+=terrain.walkHeight(vertices[i],vertices[i+1]);
 }

@@ -179,6 +179,15 @@ def prepare_crossings(scene, terrain):
             ground = np.maximum(ground + np.where(wet, clearance, .04), profile)
         else:
             ground += np.where(wet, clearance, .04)
+        if crossing.get('taiOWood') and len(points) > 2:
+            # Lift only the interior samples, keeping the graded approaches and
+            # every clearance constraint. Minimise changes of slope along the
+            # deck so a water mask boundary cannot introduce a steep step.
+            from scipy.optimize import nnls
+            grades = np.diff(np.eye(len(points)), axis=0) / np.diff(distances)[:, None]
+            bends = np.diff(grades, axis=0)
+            lift, _ = nnls(bends[:, 1:-1], -(bends @ ground))
+            ground[1:-1] += lift
         footprint = line.buffer(width / 2, cap_style='flat', join_style='bevel')
         decks.append({**crossing, 'points': [[round(x, 3), round(y, 3), round(z, 3)]
                                               for (x, y), z in zip(points, ground)],

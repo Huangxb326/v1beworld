@@ -96,6 +96,7 @@ def add_city_options(ap):
     ap.add_argument('--interior-stage', choices=('shell', 'furniture', 'finish', 'complete'), default='complete',
                     help='preview the indoor layout through this stage')
     ap.add_argument('--interior-report', help='save stage geometry and building reports as JSON for review')
+    ap.add_argument('--interior-edits', help='apply versioned local furniture translations from JSON')
     style = ap.add_mutually_exclusive_group()
     style.add_argument('--style', choices=('realistic', 'illustration'), default='realistic',
                        help='initial style for all city views (default: realistic)')
@@ -106,7 +107,8 @@ def add_city_options(ap):
 def validate_city_options(a, ap):
     if a.interior_limit is not None and a.interior_limit < 0:
         ap.error('--interior-limit needs a nonnegative number')
-    custom_interiors = a.interior_building or a.interior_limit is not None or a.interior_stage != 'complete' or a.interior_report
+    custom_interiors = (a.interior_building or a.interior_limit is not None or a.interior_stage != 'complete'
+                        or a.interior_report or getattr(a, 'interior_edits', None))
     if a.overview_only and (a.interiors or custom_interiors):
         ap.error('overview previews do not include interiors')
     if a.interiors is False and custom_interiors:
@@ -114,6 +116,18 @@ def validate_city_options(a, ap):
 
 
 def build_city(a, scene, city, terrain=None):
+    from interior_edits import InteriorEditError, read_edits
+    edit_path = getattr(a, 'interior_edits', None)
+    if edit_path:
+        paths = [edit_path, a.out]
+        if a.interior_report:
+            paths.append(a.interior_report)
+        if len({os.path.realpath(path) for path in paths}) != len(paths):
+            sys.exit('Use separate files for interior edits, the interior report, and the HTML output')
+    try:
+        edits = read_edits(edit_path) if edit_path else {}
+    except InteriorEditError as error:
+        sys.exit(f'Interior edits: {error}')
     city['renderStyle'] = a.style
     city.pop('terrainPreview', None)
     if a.overview_only:
@@ -131,21 +145,28 @@ def build_city(a, scene, city, terrain=None):
         for p in problems: print('PROBLEM:', p)
         sys.exit('Fix city.json and run again.')
     enabled = not a.overview_only and a.interiors is not False
+    if edits and (not enabled or a.interior_limit == 0 or a.interior_stage == 'shell'):
+        sys.exit('Interior edits require an enabled furniture, finish, or complete interior build')
     scene.pop('indoorEntrances', None)
     interiors = []
+    report_data = None
     if enabled:
         from interiors import generate, public_index
         if a.interior_limit == 0:
             candidates, rejected = 0, {}
         else:
-            interiors, candidates, rejected = generate(scene, city, a.interior_building, a.interior_limit, bool(a.landmarks), a.interior_stage)
+            try:
+                interiors, candidates, rejected = generate(
+                    scene, city, a.interior_building, a.interior_limit, bool(a.landmarks),
+                    a.interior_stage, edits_by_building=edits)
+            except InteriorEditError as error:
+                sys.exit(f'Interior edits: {error}')
         print(f'Interiors ({a.interior_stage}): {len(interiors)} ready from {candidates} building records')
+        missing_edits = set(edits) - {layout['id'] for layout in interiors}
+        if missing_edits:
+            sys.exit('Interior edit buildings were not built: ' + ', '.join(sorted(missing_edits)))
         if a.interior_report:
-            os.makedirs(os.path.dirname(os.path.abspath(a.interior_report)), exist_ok=True)
-            with open(a.interior_report, 'w', encoding='utf-8') as report:
-                json.dump(dict(stage=a.interior_stage, candidates=candidates, rejected=dict(rejected),
-                               layouts=interiors), report, ensure_ascii=False, indent=2)
-                report.write('\n')
+            report_data = dict(stage=a.interior_stage, candidates=candidates, rejected=dict(rejected), layouts=interiors)
         for reason, count in sorted(rejected.items()):
             print(f'  {count}: {reason}')
         missing = set(a.interior_building) - {p['id'] for p in interiors}
@@ -180,7 +201,7 @@ def build_city(a, scene, city, terrain=None):
     parts = [block('projection', kit('projection')), block('models', kit('models')), block('streetFigures', kit('streetFigures')),
              block('landmarks', lm), block('city', kit('city')), block('foliage', kit('foliage')), block('painter', kit('painter')),
              block('firstPerson', kit('firstPerson')),
-             block('realisticOverview', kit('realisticOverview')),
+             block('reflections', kit('reflections')), block('realisticOverview', kit('realisticOverview')),
              *(['<script id="cityTerrain">\n' + kit('cityTerrain') + '\n</script>\n'] if terrain else []),
              json_block('sceneData', scene), json_block('cityData', city), json_block('sceneMeta', meta),
              *[json_block('interior-' + layout['id'], layout) for layout in interiors],
@@ -189,6 +210,8 @@ def build_city(a, scene, city, terrain=None):
              *(['<script id="buildingOverview">\n' + open(os.path.join(ASSETS, 'interior.js'), encoding='utf-8').read() + '\n</script>\n'] if highlight else [])]
     config_path = getattr(a, 'config', None) or getattr(a, 'city', None) or a.work / 'city.json'
     html = render_gallery(scene, city, parts, interiors, config_path)
+    if report_data is not None:
+        write_gallery(a.interior_report, json.dumps(report_data, ensure_ascii=False, indent=2) + '\n')
     write_gallery(a.out, html)
     print(f'Built {a.out} ({len(html) // 1024} KB). Open it in a browser, or check it with: node scripts/render.mjs {a.out} --out shots/')
 
